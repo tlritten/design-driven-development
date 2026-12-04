@@ -23,6 +23,12 @@
         <span class="project-name" id="project-name">…</span>
         <span class="crumb-rest" id="crumb-rest"></span>
       </div>
+      <button class="btn small" id="progress" type="button" hidden></button>
+      <span class="pager" id="pager" hidden>
+        <button type="button" id="prev-state" title="Previous state (←)" aria-label="Previous state"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+        <span id="pager-pos"></span>
+        <button type="button" id="next-state" title="Next state (→)" aria-label="Next state"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
+      </span>
       <span class="readonly-tag" id="readonly-tag" hidden>Exported spec</span>
     </div>
     <div class="top-right">
@@ -46,6 +52,7 @@
         </div>
       </div>
       <button class="btn live-only" id="ask-btn" type="button">Ask Claude…</button>
+      <button class="btn primary live-only" id="primary" type="button" hidden></button>
       <button class="btn primary live-only" id="send-btn" type="button" disabled>Send to Claude<span class="count" id="send-count">0</span></button>
     </div>
   </header>
@@ -83,98 +90,64 @@
     <span class="zoom-val" id="zoom-val">55%</span>
   </div>
 
+  <!-- The review workspace: one state, fitted, with a slim top bar, one line under the mock and a small
+       toolbar. Notes are numbered pins; a click opens one beside its pin. The side panel lists them. -->
   <section class="focus" id="focus" hidden>
-    <nav class="rail" id="rail" aria-label="Tools">
-      <button type="button" data-tool="select" title="Select (V)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5v10l2.8-2.6 1.9 4.1 1.6-.7-1.9-4.1h3.8z" class="fill"/></svg></button>
-      <span class="rail-sep"></span>
-      <button type="button" data-tool="pin" title="Pin (P)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.5s4.5-4.2 4.5-7.6a4.5 4.5 0 0 0-9 0c0 3.4 4.5 7.6 4.5 7.6z"/><circle cx="8" cy="6.9" r="1.5"/></svg></button>
-      <button type="button" data-tool="box" title="Box (B)"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="9" rx="2"/></svg></button>
-      <button type="button" data-tool="ellipse" title="Ellipse (E)"><svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="8" rx="5.8" ry="4.6"/></svg></button>
-      <button type="button" data-tool="arrow" title="Arrow (A)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M7 3h6v6"/></svg></button>
-      <button type="button" data-tool="pen" title="Pen (D)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 12.5c2-3 3.2-.2 5-2.5s1.3-5 3.5-6.5 3 .5 2.5 1.5"/></svg></button>
-      <span class="rail-sep"></span>
-      <button type="button" data-tool="note" title="Note on the whole state (N)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h10v7.5H8.5L5.5 13v-2.5H3z"/></svg></button>
-    </nav>
-
     <div class="stage" id="stage">
-      <div class="stage-head">
-        <div class="stage-title">
-          <span class="stage-state" id="stage-state"></span>
-          <span class="stage-pos muted" id="stage-pos"></span>
-        </div>
-        <div class="stage-tools">
-          <span class="hint muted" id="tool-hint"></span>
-          <span class="stage-device muted" id="stage-device"></span>
-          <div class="stage-zoom" role="group" aria-label="Zoom">
-            <button class="btn small ghost" id="stage-fit" type="button" title="Fit the frame (0)">Fit</button>
-            <button class="icon-btn small" id="stage-out" type="button" title="Zoom out (−)" aria-label="Zoom out"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9"/></svg></button>
-            <span class="zoom-val" id="stage-zoom-val">100%</span>
-            <button class="icon-btn small" id="stage-in" type="button" title="Zoom in (+)" aria-label="Zoom in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9M8 3.5v9"/></svg></button>
-            <button class="btn small ghost" id="stage-100" type="button" title="Actual size: one CSS pixel per pixel (1)">100%</button>
-          </div>
-          <button class="icon-btn small" id="stage-full" type="button" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
-        </div>
+      <div class="viewing-bar" id="viewing-bar" hidden>
+        <span id="viewing-text"></span><span class="grow"></span>
+        <button class="btn small primary" id="viewing-back" type="button"></button>
       </div>
       <div class="stage-body" id="stage-body">
         <div class="stage-frame" id="stage-frame"></div>
+        <div class="mpop" id="note-pop" role="dialog" aria-label="Note" hidden></div>
       </div>
-      <div class="strip" id="strip"></div>
-    </div>
-
-    <aside class="panel" id="panel">
-      <div class="panel-scroll">
-        <section class="p-sec">
-          <p class="label" id="p-flow"></p>
-          <h2 class="p-title" id="p-screen"></h2>
-          <p class="p-intent" id="p-screen-intent"></p>
-        </section>
-        <section class="p-sec">
-          <p class="label">This state <span class="muted" id="p-state-name"></span></p>
-          <p class="p-intent" id="p-state-intent"></p>
-          <div class="flag-row live-only">
-            <button class="btn small ghost flag" id="flag-state" type="button" aria-pressed="false" title="Flag this state for removal: it's sent with your marks, and Claude removes it"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M7 7v3.5M9 7v3.5"/></svg><span>Remove this state</span></button>
-            <button class="btn small ghost flag" id="flag-screen" type="button" aria-pressed="false" title="Flag the whole screen (every state) for removal"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M7 7v3.5M9 7v3.5"/></svg><span>Remove this screen</span></button>
-          </div>
-        </section>
-        <section class="p-sec">
-          <p class="label">Your notes</p>
-          <label class="field"><span>On the screen</span><textarea id="n-screen" rows="2" placeholder="Context or intent for the whole screen"></textarea></label>
-          <label class="field"><span>On this state</span><textarea id="n-state" rows="2" placeholder="Anything about this state"></textarea></label>
-        </section>
-        <section class="p-sec">
-          <div class="label-row"><p class="label">Marks <span class="muted" id="marks-count"></span></p><button class="btn small ghost live-only" id="add-note" type="button">+ Note</button></div>
-          <ol class="marks" id="marks"></ol>
-          <p class="muted small marks-empty" id="marks-empty">Pick a tool on the left (P, B, E, A, D) and draw on the mock. Each mark gets a number and a note.</p>
-          <details class="resolved" id="resolved" hidden><summary>Resolved <span id="resolved-count"></span></summary><ol class="marks" id="marks-done"></ol></details>
-        </section>
+      <div class="under" id="under">
+        <p class="under-text" id="under-text"></p>
+        <button class="link" id="more-btn" type="button" aria-expanded="false" aria-controls="more-pop">More</button>
+        <span class="grow"></span>
+        <div class="vers" id="vers" role="group" aria-label="Versions" hidden></div>
+        <button class="btn small list-btn" id="list-btn" type="button" aria-pressed="false" hidden></button>
       </div>
-      <div class="panel-foot live-only">
-        <button class="btn primary wide" id="send-screen" type="button" disabled>Send this screen to Claude</button>
-      </div>
-    </aside>
-
-    <!-- Full screen (F): only the state, fitted to the window, and this toolbar, which can be dragged anywhere. -->
-    <div class="fs-bar" id="fs-bar" role="toolbar" aria-label="Full screen tools" hidden>
-      <!-- Every mark on the state, as in the side panel: write, edit or delete their notes. Folds into the toolbar's note button. -->
-      <div class="fs-note" id="fs-note" tabindex="-1" hidden>
-        <div class="fs-note-top">
-          <p class="label">Marks <span class="muted" id="fs-note-count"></span></p>
-          <span class="fs-note-hint live-only">Enter to finish</span>
-          <button class="icon-btn small" id="fs-note-close" type="button" title="Fold into the toolbar (Esc)" aria-label="Fold the marks away"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      <div class="more-pop" id="more-pop" hidden>
+        <p class="label" id="p-flow"></p>
+        <h2 class="p-title" id="p-screen"></h2>
+        <p class="p-intent" id="p-screen-intent"></p>
+        <p class="label">This state <span class="muted" id="p-state-name"></span></p>
+        <p class="p-intent" id="p-state-intent"></p>
+        <label class="field"><span>Your note on the screen</span><textarea id="n-screen" rows="2" placeholder="Context or intent for the whole screen"></textarea></label>
+        <label class="field"><span>Your note on this state</span><textarea id="n-state" rows="2" placeholder="Anything about this state"></textarea></label>
+        <div class="flag-row live-only">
+          <button class="btn small ghost flag" id="flag-state" type="button" aria-pressed="false" title="Flag this state for removal: it's sent with your notes, and Claude removes it"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M7 7v3.5M9 7v3.5"/></svg><span>Remove this state</span></button>
+          <button class="btn small ghost flag" id="flag-screen" type="button" aria-pressed="false" title="Flag the whole screen (every state) for removal"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M7 7v3.5M9 7v3.5"/></svg><span>Remove this screen</span></button>
         </div>
-        <ol class="marks" id="fs-list"></ol>
       </div>
-      <div class="fs-row">
-        <button class="fs-grip" id="fs-grip" type="button" title="Drag to move · double-click to dock" aria-label="Move the toolbar"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="6" r=".6" class="fill"/><circle cx="4" cy="10" r=".6" class="fill"/><circle cx="8" cy="6" r=".6" class="fill"/><circle cx="8" cy="10" r=".6" class="fill"/><circle cx="12" cy="6" r=".6" class="fill"/><circle cx="12" cy="10" r=".6" class="fill"/></svg></button>
-        <span class="fs-title" id="fs-title" hidden></span>
-        <span class="fs-sep live-only"></span>
-        <span class="fs-tools live-only" id="fs-tools"></span>
-        <span class="fs-sep live-only"></span>
-        <button class="fs-btn" id="fs-notes" type="button" aria-label="Show the marks" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h10v7.5H8.5L5.5 13v-2.5H3z"/><path d="M5.5 5.8h5M5.5 8h3.5"/></svg><span class="fs-marks" id="fs-marks" hidden></span></button>
-        <button class="fs-btn fs-send live-only" id="fs-send" type="button" disabled aria-label="Send this screen to Claude"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8 13.5 3l-4 10.5-2-4.5z"/><path d="M7.5 9 13.5 3"/></svg><span class="fs-count" id="fs-count" hidden></span></button>
-        <button class="fs-btn" id="fs-exit" type="button" title="Leave full screen (Esc or F)" aria-label="Leave full screen"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5"/></svg></button>
+      <div class="dock live-only" id="dock" role="toolbar" aria-label="Tools">
+        <button class="dock-grip" id="dock-grip" type="button" title="Drag to move · double-click to dock" aria-label="Move the toolbar"></button>
+        <button type="button" data-tool="pin" title="Pin a note (N)" aria-label="Pin a note"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.5s4.5-4.2 4.5-7.6a4.5 4.5 0 0 0-9 0c0 3.4 4.5 7.6 4.5 7.6z"/><circle cx="8" cy="6.9" r="1.5"/></svg></button>
+        <button type="button" id="draw-btn" title="Draw: box, ellipse, arrow, pen (D)" aria-label="Draw" aria-controls="shapes"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 12.5c2-3 3.2-.2 5-2.5s1.3-5 3.5-6.5 3 .5 2.5 1.5"/></svg></button>
+        <span class="dock-sep"></span>
+        <button type="button" class="ask" id="ask-tool" title="Ask Claude about this state (/)" aria-label="Ask Claude" aria-controls="askbox"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h10v7.5H8.5L5.5 13v-2.5H3z"/></svg><i class="claude-dot" id="claude-dot" hidden></i></button>
+        <div class="shapes" id="shapes" role="toolbar" aria-label="Shape" hidden>
+          <button type="button" data-tool="box" title="Box (B)" aria-label="Box"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="9" rx="2"/></svg></button>
+          <button type="button" data-tool="ellipse" title="Ellipse (E)" aria-label="Ellipse"><svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="8" rx="5.8" ry="4.6"/></svg></button>
+          <button type="button" data-tool="arrow" title="Arrow (W)" aria-label="Arrow"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M7 3h6v6"/></svg></button>
+          <button type="button" data-tool="pen" title="Pen (P)" aria-label="Pen"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 12.5c2-3 3.2-.2 5-2.5s1.3-5 3.5-6.5 3 .5 2.5 1.5"/></svg></button>
+        </div>
+        <form class="askbox" id="askbox" hidden>
+          <textarea id="askbox-text" rows="2" placeholder="Ask Claude about this state" aria-label="Ask Claude about this state" required></textarea>
+          <div class="ask-sugs" id="ask-sugs"></div>
+          <div class="form-actions"><span class="muted small">↵ to send</span><button class="btn primary small" type="submit">Ask</button></div>
+        </form>
       </div>
     </div>
+    <aside class="round" id="round" aria-label="Notes on this state" hidden>
+      <div class="round-head">
+        <div><p class="round-title" id="round-title"></p><p class="round-sub" id="round-sub"></p></div>
+        <button class="icon-btn" id="round-close" type="button" title="Close (R)" aria-label="Close the list"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      </div>
+      <div class="round-body" id="round-body"></div>
+    </aside>
   </section>
 
   <aside class="drawer" id="app-panel" hidden aria-label="Whole app">

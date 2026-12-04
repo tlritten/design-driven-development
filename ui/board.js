@@ -20,7 +20,6 @@
   const BOX_H = 844;
   const THUMB_W = 240;
   const THUMB_H = 169;
-  const STAGE_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.25, 1.5, 2];
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const DATA = document.getElementById('ddd-data');
@@ -29,15 +28,7 @@
   const SVGNS = 'http://www.w3.org/2000/svg';
   const SHAPES = { pin: 'Pin', box: 'Box', ellipse: 'Ellipse', arrow: 'Arrow', pen: 'Pen', note: 'Note', remove: 'Remove' };
   const TRASH = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M7 7v3.5M9 7v3.5"/></svg>';
-  const HINTS = {
-    select: 'Click a mark to select it. Scroll the mock as usual.',
-    pin: 'Click to drop a pin.',
-    box: 'Drag to draw a box.',
-    ellipse: 'Drag to draw an ellipse.',
-    arrow: 'Drag from the tail to the point.',
-    pen: 'Draw freehand.',
-  };
-  const TOOL_KEYS = { v: 'select', p: 'pin', b: 'box', e: 'ellipse', a: 'arrow', d: 'pen', n: 'note' };
+  const TOOL_KEYS = { v: 'select', n: 'pin', d: 'draw', b: 'box', e: 'ellipse', w: 'arrow', p: 'pen' };
 
   const store = {
     get(k, d) {
@@ -63,11 +54,13 @@
     jobs: [],
     claude: { connected: false, phase: 'idle', message: '' },
     zoom: clampZoom(store.get('zoom', 0.55)),
-    stageZoom: store.get('stageZoom', 'fit'), // 'fit' or a scale for the focus view
+    versions: {}, // { "<screen>--<state>": [{ n, at, job }] } beyond version 1 (lib/review.mjs)
     focus: null, // { screen, state }
-    full: false, // the focus view is full screen: just the state and the floating toolbar
-    fsBar: store.get('fsBarV', null),
-    fsNote: false, // full screen: the selected mark's note card is open (else it's folded into the toolbar) // where the author left the full-screen toolbar ({ x, y }), or null: docked
+    viewV: null, // the past version in view, or null: the latest
+    fresh: false, // the state in view has a version the author hadn't seen before this visit
+    round: false, // the list of notes beside the mock is open
+    draw: store.get('draw', 'box'), // the Draw tool's last shape
+    dock: store.get('dockV', null), // where the author left the toolbar ({ x, y }), or null: docked
     tool: 'select',
     hot: null, // selected mark id
     sig: '',
@@ -115,11 +108,11 @@
   async function load() {
     if (READ_ONLY) {
       const d = JSON.parse(DATA.textContent);
-      Object.assign(S, { project: d.project, board: d.board, devices: d.devices || null, notes: normNotes(d.notes), jobs: d.jobs || [] });
+      Object.assign(S, { project: d.project, board: d.board, devices: d.devices || null, notes: normNotes(d.notes), jobs: d.jobs || [], versions: d.versions || {} });
       return;
     }
     const d = await api('GET', 'api/project');
-    Object.assign(S, { project: d.project, board: d.board, devices: d.devices || null, notes: normNotes(d.notes), jobs: d.jobs, claude: d.claude });
+    Object.assign(S, { project: d.project, board: d.board, devices: d.devices || null, notes: normNotes(d.notes), jobs: d.jobs, versions: d.versions || {}, claude: d.claude });
   }
 
   function normNotes(n) {
@@ -216,6 +209,8 @@
       target: null,
       status: 'open',
       job: null,
+      version: latestV(screen, state), // the version it is written on (the server's to keep)
+      thread: [],
       createdAt: new Date().toISOString(),
     };
     if (fields.whole) m.whole = true;
@@ -280,6 +275,25 @@
     }
   }
 
+  /** The board's progress: how many states are approved, which have something new from Claude. */
+  function paintReview() {
+    const all = allStates();
+    const done = all.filter((x) => isApproved(x.screen.id, x.state.id)).length;
+    const b = $('#progress');
+    b.hidden = !all.length || !!S.focus;
+    b.textContent = READ_ONLY ? `${done} of ${all.length} approved` : done === all.length ? `All ${all.length} approved` : done ? `Continue review · ${done} of ${all.length} approved` : `Start review · ${plural(all.length, 'state')}`;
+    b.disabled = READ_ONLY || done === all.length;
+    for (const f of frames) {
+      if (!f.el.closest('#board')) continue;
+      f.el.classList.toggle('approved', isApproved(f.screen, f.state));
+      f.el.classList.toggle('fresh', latestV(f.screen, f.state) > (stateNotes(f.screen, f.state)?.seen || 1));
+    }
+  }
+  function startReview() {
+    const next = allStates().find((x) => !isApproved(x.screen.id, x.state.id));
+    if (next) openFocus(next.screen.id, next.state.id);
+  }
+
   const allStates = () => S.board.flows.flatMap((f) => (f.screens || []).flatMap((s) => (s.states || []).map((st) => ({ flow: f, screen: s, state: st }))));
 
   // ---------- saving notes ----------
@@ -320,7 +334,7 @@
       for (const s of Object.values(incoming.screens)) for (const st of Object.values(s.states || {})) for (const m of st.marks || []) marks.set(m.id, m);
       for (const s of Object.values(S.notes.screens)) for (const st of Object.values(s.states || {})) for (const m of st.marks || []) {
         const inc = marks.get(m.id);
-        if (inc) Object.assign(m, { status: inc.status, job: inc.job });
+        if (inc) Object.assign(m, { status: inc.status, job: inc.job, thread: inc.thread || [], version: inc.version });
       }
       for (const a of incoming.asks) {
         const mine = S.notes.asks.find((x) => x.id === a.id);
@@ -333,6 +347,7 @@
     if (S.focus) {
       renderMarks();
       paintPanelNotes(false);
+      paintFocus();
     }
     if (appOpen()) paintApp(false);
   }
@@ -545,7 +560,7 @@
     $('#side-goal').textContent = S.project?.goal || '';
     $('#side-goal').hidden = !S.project?.goal;
     document.title = `${S.project?.name || 'Board'} · design-driven-development`;
-    if (S.focus) paintFocusTexts();
+    if (S.focus) paintFocus();
   }
 
   function paintBoardNotes() {
@@ -574,17 +589,12 @@
       b.textContent = k;
       b.title = `${k} open mark${k === 1 ? '' : 's'} or request${k === 1 ? '' : 's'}`;
     }
-    paintFs();
+    paintPrimary();
+    paintReview();
     if (READ_ONLY) return;
     const n = totalOpen();
     $('#send-count').textContent = n;
     $('#send-btn').disabled = n === 0;
-    if (S.focus) {
-      const k = screenOpenCount(S.focus.screen);
-      const b = $('#send-screen');
-      b.disabled = k === 0;
-      b.textContent = k ? `Send this screen to Claude (${k})` : 'Send this screen to Claude';
-    }
   }
 
   /** Screens with a job: a shimmer while Claude works on them, a label while they wait. */
@@ -643,6 +653,7 @@
     pill.dataset.state = state;
     pill.title = title;
     $('.pill-text', pill).textContent = text;
+    $('#claude-dot').hidden = !S.claude.connected;
     const n = S.jobs.filter((j) => ['queued', 'offered', 'running'].includes(j.status)).length;
     $('#activity-count').hidden = !n;
     $('#activity-count').textContent = n;
@@ -699,39 +710,50 @@
     if (!hit) return;
     const st = (hit.screen.states || []).find((s) => s.id === state) || hit.screen.states?.[0];
     if (!st) return;
-    const same = S.focus && S.focus.screen === screen;
     S.focus = { screen, state: st.id };
     S.hot = null;
+    S.viewV = null;
+    // New from Claude: a version the author hasn't opened yet. Its dot and the replies stay for this visit.
+    const latest = latestV(screen, st.id);
+    S.fresh = !READ_ONLY && latest > 1 && (stateNotes(screen, st.id)?.seen || 1) < latest;
+    if (S.fresh) {
+      ensureState(screen, st.id).seen = latest;
+      save();
+    }
+    S.round = S.fresh;
     history.replaceState(null, '', `#${screen}/${st.id}`);
+    document.body.classList.add('in-focus');
     $('#focus').hidden = false;
     $('#board').hidden = true;
     $('#zoom').hidden = true;
     $('#back').hidden = false;
+    closeFloats();
     setTool('select');
     setCurrent(screen, true);
-    // The strip first: the stage fits the frame into the room the strip leaves.
-    if (!same) renderStrip();
-    else paintStrip();
     renderStage();
-    renderPanel();
+    paintRemoval();
   }
 
   function closeFocus() {
     if (!S.focus) return;
-    setFull(false);
     flush();
     const { screen } = S.focus;
     S.focus = null;
+    S.hot = null;
     stage = null;
     $('#stage-frame').textContent = '';
-    $('#strip').textContent = '';
+    $('#note-pop').hidden = true;
     pruneFrames();
+    document.body.classList.remove('in-focus');
     $('#focus').hidden = true;
     $('#board').hidden = false;
     $('#zoom').hidden = false;
     $('#back').hidden = true;
+    $('#pager').hidden = true;
+    $('#primary').hidden = true;
     $('#crumb-rest').textContent = '';
     history.replaceState(null, '', location.pathname + location.search);
+    paintReview();
     $(`.screen[data-screen="${CSS.escape(screen)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     $('#board').focus({ preventScroll: true });
     spyNow();
@@ -758,46 +780,30 @@
     return hit && state ? { ...hit, state } : null;
   };
 
-  /** The scale that fits a device's frame into the stage (never above 1). Full screen leaves a 16px margin. */
   function stageFit(dev) {
     const body = $('#stage-body');
     const ch = chromeHeight(dev, 1, STAGE_CHROME);
-    const pad = S.full ? 32 : 36;
-    return Math.max(0.1, Math.min(1, (body.clientHeight - pad - ch) / dev.height, (body.clientWidth - pad) / dev.width));
+    return Math.max(0.1, Math.min(1, (body.clientHeight - 4 - ch) / dev.height, (body.clientWidth - 4) / dev.width));
   }
 
-  /** The focus view's scale: fitted, or the one the author picked (kept across states and visits). */
+  /** The workspace always fits the mock: there is no zoom to manage. */
   function stageZoom(dev) {
-    const fit = stageFit(dev);
-    const z = S.full || S.stageZoom === 'fit' ? fit : Number(S.stageZoom) || 1;
-    $('#stage-zoom-val').textContent = `${Math.round(z * 100)}%`;
-    $('#stage-fit').setAttribute('aria-pressed', String(S.stageZoom === 'fit'));
-    $('#stage-100').setAttribute('aria-pressed', String(S.stageZoom !== 'fit' && Math.abs(z - 1) < 0.001));
-    $('#stage-device').textContent = deviceText(dev);
-    $('#stage-device').title = sameDevice(dev, defaultDevice()) ? 'The project’s device' : `This state is designed for another device than the project’s (${deviceText(defaultDevice())})`;
-    return z;
+    return stageFit(dev);
   }
 
-  function setStageZoom(v) {
-    if (!stage) return;
-    const cur = stage.z;
-    let next = v;
-    if (v === 'in') next = STAGE_STEPS.find((x) => x > cur + 0.001) ?? STAGE_STEPS[STAGE_STEPS.length - 1];
-    else if (v === 'out') next = [...STAGE_STEPS].reverse().find((x) => x < cur - 0.001) ?? STAGE_STEPS[0];
-    S.stageZoom = next;
-    store.set('stageZoom', next);
-    resizeStage();
-  }
 
   function renderStage() {
     const d = focusData();
     if (!d) return closeFocus();
+    paintFocus(); // first: the list and the bar above the mock change the room the frame is fitted into
     pruneFrames();
     const holder = $('#stage-frame');
     holder.textContent = '';
     const dev = deviceOf(d.screen.id, d.state.id);
     const z = stageZoom(dev);
-    const fr = frame(d.screen, d.state, z, { interactive: true, chrome: dev.kind === 'browser' ? STAGE_CHROME : 0 });
+    // A past version is the snapshot the server kept; it never reloads.
+    const shown = isPast() ? { ...d.state, file: `versions/${vkey(d.screen.id, d.state.id)}/${viewV()}.html` } : d.state;
+    const fr = frame(d.screen, shown, z, { interactive: true, chrome: dev.kind === 'browser' ? STAGE_CHROME : 0 });
     fr.el.querySelector('.badge')?.remove();
     // The marks layer: an SVG in the mock's own CSS pixels (its device's size), scaled with the iframe, shifted by its scroll.
     const { width: W, height: H } = dev;
@@ -818,7 +824,6 @@
     stage = { el: fr.el, iframe: fr.iframe, overlay, svg: s, scroller, marksG, previewG, z, sx: 0, sy: 0, rec: fr.rec, dev };
     fr.iframe.addEventListener('load', () => attachFrame(fr.iframe));
     wireDrawing(overlay, s);
-    paintFocusTexts();
     paintWorking();
     renderMarks();
     setTool(S.tool);
@@ -848,53 +853,234 @@
     sync();
   }
 
-  function paintFocusTexts() {
+  // ---------- the workspace around the mock: top bar, the line under it, versions, the one button ----------
+
+  const vkey = (screen, state) => `${screen}--${state}`;
+  /** A state's versions, oldest first (as lib/review.mjs): version 1 always exists. */
+  const versOf = (screen, state) => [{ n: 1, at: null, job: null }, ...(S.versions[vkey(screen, state)] || [])];
+  const latestV = (screen, state) => versOf(screen, state).at(-1).n;
+  const viewV = () => (S.focus ? S.viewV || latestV(S.focus.screen, S.focus.state) : 1);
+  const isPast = () => !!S.focus && viewV() !== latestV(S.focus.screen, S.focus.state);
+  const markV = (m) => m.version || 1;
+  const isApproved = (screen, state) => stateNotes(screen, state)?.approved?.version === latestV(screen, state);
+  const lastEntry = (m) => (m.thread || []).at(-1) || null;
+  const lastReply = (m) => [...(m.thread || [])].reverse().find((t) => t.from === 'claude') || null;
+  /** Claude decided against a note and the author hasn't said "leave it" or "do it anyway". */
+  const needsYou = (m) => lastEntry(m)?.from === 'claude' && lastEntry(m).outcome === 'declined' && !m.ack;
+  const OUTCOME = { answered: 'Answered', changed: 'Changed', kept: 'Kept', declined: 'Didn’t change' };
+  const clock = (iso) => (iso ? new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
+  const busyOn = (screen) => S.jobs.some((j) => ['queued', 'offered', 'running'].includes(j.status) && jobScreens(j).includes(screen));
+
+  /** The notes drawn on the mock: those written on the version in view. */
+  function shownMarks() {
+    if (!S.focus) return [];
+    const { screen, state } = S.focus;
+    return marksOf(screen, state)
+      .filter((m) => m.shape !== 'remove' && (READ_ONLY || markV(m) === viewV()))
+      .sort((a, b) => (a.n || 0) - (b.n || 0));
+  }
+  /** The list beside the mock: this version's notes, and (a new version arrives clean) the notes it came from. */
+  function roundMarks() {
+    if (!S.focus) return [];
+    const { screen, state } = S.focus;
+    const v = versOf(screen, state).find((x) => x.n === viewV());
+    const own = shownMarks();
+    const from = v?.job ? marksOf(screen, state).filter((m) => m.shape !== 'remove' && !own.includes(m) && (m.thread || []).some((t) => t.job === v.job)) : [];
+    return [...from, ...own].sort((a, b) => (a.n || 0) - (b.n || 0));
+  }
+
+  function paintFocus() {
     const d = focusData();
     if (!d) return;
     const states = d.screen.states || [];
-    $('#crumb-rest').innerHTML = '';
-    $('#crumb-rest').append('/ ', d.flow.title || d.flow.id, ' / ', el('b', { text: d.screen.title || d.screen.id }));
-    $('#stage-state').textContent = d.state.title || d.state.id;
-    $('#stage-pos').textContent = states.length > 1 ? `${states.findIndex((s) => s.id === d.state.id) + 1} of ${states.length} · ← → to move` : '';
+    const i = states.findIndex((s) => s.id === d.state.id);
+    $('#crumb-rest').replaceChildren(`${d.screen.title || d.screen.id} · `, el('b', { text: d.state.title || d.state.id }));
+    $('#back').title = `Back to the board${S.project?.name ? `, ${S.project.name}` : ''} (Esc)`;
+    $('#pager').hidden = states.length < 2;
+    $('#pager-pos').textContent = `${i + 1} of ${states.length}`;
+    $('#prev-state').disabled = i <= 0;
+    $('#next-state').disabled = i >= states.length - 1;
     $('#p-flow').textContent = d.flow.title || d.flow.id;
     $('#p-screen').textContent = d.screen.title || d.screen.id;
     $('#p-screen-intent').textContent = d.screen.intent || '';
-    $('#p-state-name').textContent = `· ${d.state.title || d.state.id}`;
+    $('#p-state-name').textContent = `· ${d.state.title || d.state.id} · ${deviceText(deviceOf(d.screen.id, d.state.id))}`;
     $('#p-state-intent').textContent = d.state.intent || '';
-    // The vertical toolbar has no room for a title: its grip's tooltip says which state this is.
-    const pos = states.length > 1 ? ` (${states.findIndex((s) => s.id === d.state.id) + 1} of ${states.length}, ← → to move)` : '';
-    $('#fs-title').textContent = `${d.screen.title || d.screen.id} · ${d.state.title || d.state.id}`;
-    $('#fs-grip').title = `${$('#fs-title').textContent}${pos}\nDrag to move · double-click to dock`;
-  }
-
-  function renderStrip() {
-    const strip = $('#strip');
-    strip.textContent = '';
-    const d = focusData();
-    if (!d) return;
-    for (const st of d.screen.states || []) {
-      const ph = frame(d.screen, st, thumbScale(deviceOf(d.screen.id, st.id)));
-      ph.el.querySelector('.working')?.remove();
-      const b = el('button', { class: 'thumb', type: 'button', 'data-state': st.id, title: `${st.title || st.id} · ${deviceText(ph.rec.dev)}` }, ph.el, el('span', { class: 'thumb-label', text: st.title || st.id }));
-      b.addEventListener('click', () => openFocus(d.screen.id, st.id));
-      strip.append(b);
+    const past = isPast();
+    const listed = S.round && roundMarks().length > 0;
+    $('#focus').classList.toggle('with-round', listed);
+    $('#round').hidden = !listed;
+    $('#stage').classList.toggle('past', past);
+    $('#dock').hidden = past;
+    $('#viewing-bar').hidden = !past;
+    if (past) {
+      const v = versOf(d.screen.id, d.state.id).find((x) => x.n === viewV());
+      const until = versOf(d.screen.id, d.state.id).find((x) => x.n === viewV() + 1);
+      $('#viewing-text').replaceChildren('You’re looking at ', el('b', { text: `V${v.n}` }), el('span', { class: 'muted', text: `${until?.at ? ` · replaced ${clock(until.at)}` : ''} · the mock is read-only` }));
+      $('#viewing-back').textContent = `Back to V${latestV(d.screen.id, d.state.id)}`;
     }
-    paintStrip();
-    paintCounts();
-  }
-  function paintStrip() {
-    $$('#strip .thumb').forEach((t) => t.setAttribute('aria-current', String(t.dataset.state === S.focus?.state)));
-    $('#strip .thumb[aria-current="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    paintUnder();
+    paintVers();
+    paintPrimary();
+    resizeStage();
   }
 
-  function renderPanel() {
-    paintFocusTexts();
-    paintPanelNotes(true);
-    renderMarks();
-    paintCounts();
-    paintRemoval();
+  /** The line under the mock: the state's intent, or the one thing worth saying right now. */
+  function paintUnder() {
+    const d = S.focus && focusData();
+    if (!d) return;
+    const { screen, state } = S.focus;
+    const t = $('#under-text');
+    const say = (text, cls = '', link = null) => {
+      t.className = `under-text ${cls}`;
+      t.replaceChildren(text);
+      if (link) t.append(link);
+      t.title = text;
+    };
+    const intent = d.state.intent || 'No intent written for this state yet.';
+    if (READ_ONLY || isPast()) return say(intent);
+    const jobs = S.jobs.filter((j) => jobScreens(j).includes(screen));
+    const last = jobs.at(-1);
+    const waiting = marksOf(screen, state).filter(needsYou).length;
+    if (last?.status === 'failed' && screenOpenCount(screen)) return say(`Claude couldn’t finish: “${last.error}” Your notes are back, unsent. The mock is unchanged.`, 'problem');
+    if (busyOn(screen) && !S.claude.connected) return say('Claude isn’t connected. Your notes are saved and go when it’s back.');
+    if (busyOn(screen)) return say('Claude is working on your notes. A new version appears here when it’s ready.');
+    if (waiting) return say(`${waiting} ${waiting === 1 ? 'reply needs' : 'replies need'} you`);
+    if (isApproved(screen, state)) return say('Approved', 'approved', el('button', { class: 'link', type: 'button', text: 'Undo', onclick: () => approve(false) }));
+    say(intent);
   }
 
+  /** Version chips (only once a state has a second version) and the button that opens the list. */
+  function paintVers() {
+    if (!S.focus) return;
+    const { screen, state } = S.focus;
+    const list = versOf(screen, state);
+    const box = $('#vers');
+    box.hidden = list.length < 2;
+    box.replaceChildren(
+      ...list.map((v) => {
+        const b = el('button', { type: 'button', 'aria-pressed': String(v.n === viewV()), title: v.at ? `${clock(v.at)} · from your notes` : 'As Claude first wrote it', text: `V${v.n}`, onclick: () => showVersion(v.n) });
+        if (S.fresh && v.n === list.at(-1).n) b.append(el('i', { class: 'new-dot', title: 'New: not looked at yet' }));
+        return b;
+      }),
+    );
+    const marks = roundMarks();
+    const k = marks.length;
+    const b = $('#list-btn');
+    b.hidden = !k;
+    b.textContent = marks.some(lastReply) ? `${k} ${k === 1 ? 'reply' : 'replies'}` : plural(k, 'note');
+    b.setAttribute('aria-pressed', String(S.round));
+    b.title = S.round ? 'Hide the list (R)' : 'List the notes on this state (R)';
+  }
+
+  function showVersion(n) {
+    if (!S.focus) return;
+    S.viewV = n === latestV(S.focus.screen, S.focus.state) ? null : n;
+    S.hot = null;
+    setTool('select');
+    renderStage();
+  }
+
+  /** The top bar's one button: whatever the state needs next. */
+  function paintPrimary() {
+    const b = $('#primary');
+    if (!S.focus || READ_ONLY || isPast()) return void (b.hidden = true);
+    const { screen, state } = S.focus;
+    const open = screenOpenCount(screen);
+    let act = 'approve', label = 'Approve', key = 'A';
+    if (open) [act, label, key] = ['send', `Send ${plural(open, 'note')}`, '⌘↵'];
+    else if (busyOn(screen)) [act, label, key] = ['next', 'Next state', '→'];
+    else if (isApproved(screen, state)) [act, label, key] = ['next', 'Next state', '→'];
+    b.hidden = false;
+    b.dataset.act = act;
+    b.disabled = act === 'approve' && marksOf(screen, state).some(needsYou);
+    b.title = b.disabled ? 'Answer Claude’s reply first: leave it, or do it anyway' : '';
+    b.replaceChildren(label, el('span', { class: 'kbd', text: key }));
+  }
+  function onPrimary() {
+    if (!S.focus) return;
+    const act = $('#primary').dataset.act;
+    if (act === 'send') return sendToClaude(S.focus.screen);
+    if (act === 'approve') return approve(true);
+    nextToReview();
+  }
+
+  /** Approve the version in view (or take it back). Approving moves on to the next state that isn't. */
+  function approve(on) {
+    if (!S.focus || READ_ONLY || isPast()) return;
+    const { screen, state } = S.focus;
+    if (on && (screenOpenCount(screen) || busyOn(screen) || marksOf(screen, state).some(needsYou))) return;
+    ensureState(screen, state).approved = on ? { version: latestV(screen, state), at: new Date().toISOString() } : null;
+    save();
+    paintFocus();
+    if (on) nextToReview();
+  }
+  function nextToReview() {
+    const all = allStates();
+    const i = all.findIndex((x) => x.screen.id === S.focus.screen && x.state.id === S.focus.state);
+    const next = [...all.slice(i + 1), ...all.slice(0, i)].find((x) => !isApproved(x.screen.id, x.state.id));
+    if (next) return openFocus(next.screen.id, next.state.id);
+    closeFocus();
+    toast('Every state is approved.');
+  }
+
+  /** A new version of the state in view arrived: show it clean, with the replies beside it. */
+  function setVersions(v) {
+    const before = S.focus ? latestV(S.focus.screen, S.focus.state) : 0;
+    S.versions = v || {};
+    if (!S.focus) return paintReview();
+    const { screen, state } = S.focus;
+    const now = latestV(screen, state);
+    if (now === before) return;
+    if (S.viewV) return paintVers(); // looking at a past version: just add the chip
+    S.fresh = true;
+    S.round = true;
+    S.hot = null;
+    ensureState(screen, state).seen = now;
+    save();
+    renderStage();
+  }
+
+  function closeFloats() {
+    $('#more-pop').hidden = true;
+    $('#more-btn').setAttribute('aria-expanded', 'false');
+    $('#askbox').hidden = true;
+    $('#ask-tool').setAttribute('aria-pressed', 'false');
+  }
+  function toggleAsk(on) {
+    if (READ_ONLY || !S.focus || isPast()) return;
+    closeFloats();
+    $('#askbox').hidden = !on;
+    $('#ask-tool').setAttribute('aria-pressed', String(on));
+    if (on) {
+      setTool('select');
+      $('#askbox-text').focus();
+    }
+  }
+  /** A question or request about the screen in view: it becomes an ask job at once. */
+  async function askHere(e) {
+    e?.preventDefault();
+    const text = $('#askbox-text').value.trim();
+    if (!text || !S.focus) return;
+    try {
+      await flush();
+      const r = await api('POST', 'api/ask', { text, screen: S.focus.screen });
+      if (!S.notes.asks.some((a) => a.id === r.ask.id)) S.notes.asks.push({ ...r.ask, status: 'sent', job: r.jobs[0]?.id || null });
+      S.jobs = [...S.jobs.filter((j) => !r.jobs.some((x) => x.id === j.id)), ...r.jobs];
+      $('#askbox-text').value = '';
+      toggleAsk(false);
+      paintClaude();
+      paintWorking();
+      paintCounts();
+      paintUnder();
+      toast(r.connected ? 'Asked Claude.' : 'Queued. Claude picks it up when it connects.');
+    } catch (err) {
+      toast(`Couldn’t ask: ${err.message}`);
+    }
+  }
+
+
+
+  /** The author's own notes on the screen and state, under More. */
   function paintPanelNotes(force) {
     const d = focusData();
     if (!d) return;
@@ -903,7 +1089,7 @@
     if (force || document.activeElement !== a) a.value = screenNotes(d.screen.id)?.note || '';
     if (force || document.activeElement !== b) b.value = stateNotes(d.screen.id, d.state.id)?.note || '';
     a.readOnly = b.readOnly = READ_ONLY;
-    for (const t of [a, b]) autosize(t);
+    if (!$('#more-pop').hidden) for (const t of [a, b]) autosize(t);
   }
 
   function autosize(t) {
@@ -979,10 +1165,12 @@
   }
 
   function drawMark(g, m, preview = false) {
-    const cls = `mk ${m.status || 'open'}${preview ? ' preview' : ''}${S.hot === m.id ? ' hot' : ''}`;
+    const open = !preview && S.hot === m.id;
+    const cls = `mk ${m.status || 'open'}${preview ? ' preview' : ''}${open ? ' is-open' : ''}`;
     const grp = svg('g', { class: cls, 'data-id': m.id || '' });
     const badge = (x, y) => {
       if (preview) return;
+      if (open) grp.append(svg('circle', { class: 'ring', cx: x, cy: y, r: 16.5 }));
       grp.append(svg('circle', { class: 'num', cx: x, cy: y, r: 11.5 }));
       const t = svg('text', { class: 'num-t', x, y: y + 0.5 });
       t.textContent = m.n;
@@ -1015,119 +1203,203 @@
       for (const c of ['shape', 'hit']) grp.append(svg('path', { class: c, d }));
       badge(m.points[0][0], m.points[0][1]);
     } else return;
+    // At rest a note is only its number. A click opens it (and another closes it); pointing at it shows no text.
     if (!preview) {
       grp.addEventListener('click', (e) => {
         e.stopPropagation();
-        selectMark(m.id, true);
+        selectMark(S.hot === m.id ? null : m.id);
       });
-      const title = svg('title');
-      title.textContent = `${m.n}. ${m.text || SHAPES[m.shape]}`;
-      grp.append(title);
     }
     g.append(grp);
   }
 
   function renderMarks() {
     if (!S.focus) return;
-    const { screen, state } = S.focus;
-    const marks = [...marksOf(screen, state)].sort((a, b) => (a.n || 0) - (b.n || 0));
     if (stage) {
       stage.marksG.textContent = '';
-      for (const m of marks) drawMark(stage.marksG, m);
+      for (const m of shownMarks()) drawMark(stage.marksG, m);
     }
-    // The list, keeping the caret if the author is typing in one of its notes.
-    const active = document.activeElement;
-    const keep = active?.closest?.('.mark') ? { id: active.closest('.mark').dataset.id, pos: active.selectionStart, list: active.closest('ol, .resolved, .fs-note')?.closest('#fs-note') ? '#fs-list' : '.panel' } : null;
-    const live = marks.filter((m) => m.status !== 'done');
-    const done = marks.filter((m) => m.status === 'done');
-    const list = $('#marks');
-    list.textContent = '';
-    for (const m of live) list.append(markItem(m));
-    $('#marks-done').textContent = '';
-    for (const m of done) $('#marks-done').append(markItem(m));
-    // Full screen's list: every mark, open ones first.
-    $('#fs-list').textContent = '';
-    for (const m of [...live, ...done]) $('#fs-list').append(markItem(m));
-    $('#resolved').hidden = !done.length;
-    $('#resolved-count').textContent = `(${done.length})`;
-    $('#marks-count').textContent = live.length ? `· ${live.length}` : '';
-    $('#marks-empty').hidden = !!marks.length || READ_ONLY;
-    if (keep) {
-      const t = $(`${keep.list} .mark[data-id="${CSS.escape(keep.id)}"] textarea`);
-      if (t) {
-        t.focus();
-        t.setSelectionRange(keep.pos, keep.pos);
-      }
-    }
-    $$('#marks textarea, #fs-list textarea').forEach(autosize);
+    renderRound();
+    renderPop();
+    paintVers();
+    paintUnder();
     paintCounts();
   }
 
-  function markItem(m) {
-    const status = m.status || 'open';
-    const chip = { open: 'Open', sent: 'With Claude', done: 'Done' }[status];
-    const li = el('li', { class: `mark ${status}${m.shape === 'remove' ? ' remove' : ''}${S.hot === m.id ? ' hot' : ''}`, 'data-id': m.id });
+  /** The list beside the mock: every note of the round, with Claude's reply once there is one. */
+  function renderRound() {
+    const marks = roundMarks();
+    const listed = S.round && marks.length > 0;
+    if ($('#round').hidden === listed) {
+      $('#focus').classList.toggle('with-round', listed);
+      $('#round').hidden = !listed;
+      resizeStage();
+    }
+    if (!listed) return;
+    const replied = marks.filter(lastReply);
+    const k = marks.length;
+    $('#round-title').textContent = replied.length ? `Claude replied to your ${plural(k, 'note')}` : `Your ${plural(k, 'note')}`;
+    const sent = marks.some((m) => m.status === 'sent');
+    $('#round-sub').textContent = replied.length ? clock(lastReply(replied.at(-1)).at) : sent ? 'With Claude' : READ_ONLY ? '' : 'Not sent yet';
+    $('#round-body').replaceChildren(...marks.map(roundCard));
+  }
+  function roundCard(m) {
+    const r = lastReply(m);
+    const b = el('button', { class: `rcard${S.hot === m.id ? ' hot' : ''}`, type: 'button', 'data-id': m.id });
+    const top = el('div', { class: 'rcard-top' }, el('span', { class: 'n', text: m.n }));
+    if (r) top.append(el('span', { class: `outcome${r.outcome === 'declined' ? ' no' : ''}`, text: OUTCOME[r.outcome] || '' }));
+    else top.append(el('span', { text: m.status === 'sent' ? 'With Claude' : clock(m.createdAt) }));
+    top.append(el('span', { class: 'grow' }));
+    if (markV(m) !== viewV() && !READ_ONLY) top.append(el('span', { text: `on V${markV(m)}` }));
+    b.append(top, el('p', { class: `rcard-you${r ? '' : ' only'}`, text: `${r ? 'You: ' : ''}${(r && (m.thread || []).findLast((t) => t.from === 'you')?.text) || m.text || '(no words: look at what it marks)'}` }));
+    if (r) b.append(el('p', { class: 'rcard-claude', text: r.text }));
+    const lit = (on) => stage?.marksG.querySelector(`[data-id="${CSS.escape(m.id)}"]`)?.classList.toggle('lit', on);
+    b.addEventListener('mouseenter', () => lit(true));
+    b.addEventListener('mouseleave', () => lit(false));
+    b.addEventListener('click', () => selectMark(m.id));
+    return b;
+  }
+
+  /** The open note, beside its pin: the note to write, or the conversation with Claude and a reply. */
+  function renderPop(focusText = false) {
+    const pop = $('#note-pop');
+    const m = S.focus && S.hot ? marksOf(S.focus.screen, S.focus.state).find((x) => x.id === S.hot) : null;
+    if (!m || m.shape === 'remove') {
+      pop.hidden = true;
+      pop.dataset.key = '';
+      return;
+    }
+    // Don't rebuild under the author's caret when nothing about the note changed.
+    const key = `${m.id}:${m.status}:${(m.thread || []).length}:${m.ack ? 1 : 0}:${viewV()}`;
+    if (pop.dataset.key === key && !pop.hidden && pop.contains(document.activeElement)) return placePop(m);
+    pop.dataset.key = key;
+    const list = shownMarks();
+    const i = list.findIndex((x) => x.id === m.id);
+    const r = lastReply(m);
+    const arrow = (dir, d) => el('button', { type: 'button', title: dir < 0 ? 'Previous note (←)' : 'Next note (→)', disabled: !list[i + dir], onclick: () => stepNote(dir) }, svgIcon(d));
     const head = el(
       'div',
-      { class: 'm-head' },
-      el('span', { text: m.shape === 'remove' && m.whole ? 'Remove screen' : SHAPES[m.shape] || 'Mark' }),
-      el('span', { class: `chip ${status}`, text: chip }),
-      m.target?.text ? el('span', { class: 'm-target', title: m.target.selector, text: `“${m.target.text}”` }) : null,
+      { class: 'mpop-head' },
+      el('span', { class: 'n', text: m.n }),
+      list.length > 1 ? el('span', { class: 'pager' }, arrow(-1, 'M10 3 5 8l5 5'), el('span', { text: `${i + 1} of ${list.length}` }), arrow(1, 'M6 3l5 5-5 5')) : null,
+      r ? el('span', { class: `outcome${r.outcome === 'declined' ? ' no' : ''}`, text: OUTCOME[r.outcome] || '' }) : null,
+      el('span', { class: 'grow' }),
+      el('button', { class: 'icon-btn small', type: 'button', title: 'Close (Esc)', 'aria-label': 'Close', onclick: () => selectMark(null) }, svgIcon('M4 4l8 8M12 4l-8 8')),
     );
-    const del =
-      !READ_ONLY && status !== 'sent'
-        ? el('button', { class: 'icon-btn del', type: 'button', title: 'Delete this mark', 'aria-label': 'Delete this mark' })
-        : el('span');
-    if (del.tagName === 'BUTTON') {
-      // A trash can, not an ×: × closes things (the full-screen marks panel has one).
-      del.innerHTML = TRASH;
-      del.addEventListener('click', (e) => {
-        e.stopPropagation();
-        deleteMark(m.id);
-      });
-    }
-    li.append(el('span', { class: 'n', text: m.n }), head, del);
-    if (!READ_ONLY && status === 'open') {
-      const t = el('textarea', { rows: 1, placeholder: 'What should change here?' });
+    const body = el('div', { class: 'mpop-body' });
+    const foot = el('div', { class: 'mpop-foot' });
+    const thread = m.thread || [];
+    const msg = (who, at, text, claude) => el('p', { class: `msg${claude ? ' claude' : ''}` }, el('b', { text: `${who}${at ? ` · ${clock(at)}` : ''}` }), text);
+    if (!READ_ONLY && !isPast() && (m.status || 'open') === 'open' && !thread.length) {
+      // Not sent yet: the note itself, to write or change.
+      const t = el('textarea', { rows: 2, placeholder: 'What should change here? Or ask a question.', 'aria-label': `Note ${m.n}` });
       t.value = m.text || '';
       t.addEventListener('input', () => {
         m.text = t.value;
         autosize(t);
         save();
-        const title = stage?.marksG.querySelector(`[data-id="${CSS.escape(m.id)}"] title`);
-        if (title) title.textContent = `${m.n}. ${m.text || SHAPES[m.shape]}`;
+        renderRound();
       });
-      t.addEventListener('focus', () => selectMark(m.id, false));
-      li.append(t);
-    } else li.append(el('p', { class: 'm-text', text: m.text || '(no note)' }));
-    li.addEventListener('click', (e) => {
-      if (e.target.closest('textarea, button')) return;
-      selectMark(m.id, false);
-    });
-    return li;
-  }
-
-  function selectMark(id, fromCanvas) {
-    S.hot = id;
-    $$('#marks .mark, #marks-done .mark, #fs-list .mark').forEach((li) => li.classList.toggle('hot', li.dataset.id === id));
-    stage?.marksG.querySelectorAll('.mk').forEach((g) => g.classList.toggle('hot', g.dataset.id === id));
-    if (S.full && fromCanvas && id) S.fsNote = true;
-    paintFs();
-    const li = $(`${S.full ? '#fs-list' : '.panel'} .mark[data-id="${CSS.escape(id)}"]`);
-    if (li?.closest('details')) li.closest('details').open = true;
-    li?.scrollIntoView({ block: 'nearest' });
-    if (fromCanvas) li?.querySelector('textarea')?.focus();
-    else {
-      // Bring the mark into view in the mock.
-      const m = marksOf(S.focus.screen, S.focus.state).find((x) => x.id === id);
-      if (m && m.shape !== 'note' && m.shape !== 'remove' && stage) {
-        const [, ay] = anchorOf(m);
-        try {
-          const win = stage.iframe.contentWindow;
-          if (ay < win.scrollY + 20 || ay > win.scrollY + win.innerHeight - 20) win.scrollTo({ top: Math.max(0, ay - win.innerHeight / 2), behavior: 'smooth' });
-        } catch {}
+      t.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+        e.preventDefault();
+        selectMark(null);
+      });
+      body.append(t);
+      foot.append(el('button', { class: 'btn small ghost', type: 'button', text: 'Delete', onclick: () => deleteMark(m.id) }), el('span', { class: 'grow' }), el('button', { class: 'btn small', type: 'button', onclick: () => selectMark(null) }, 'Done', el('span', { class: 'kbd', text: '↵' })));
+    } else {
+      body.append(msg('You', m.createdAt, m.text || '(no words: look at what it marks)'));
+      for (const t of thread) body.append(msg(t.from === 'claude' ? 'Claude' : 'You', t.at, t.text, t.from === 'claude'));
+      if (READ_ONLY) {
+        // the exported spec: read only
+      } else if (m.status === 'sent') body.append(el('p', { class: 'mpop-hint', text: 'With Claude.' }));
+      else if (needsYou(m)) {
+        foot.append(
+          el('button', { class: 'btn small', type: 'button', text: 'OK, leave it', onclick: () => ((m.ack = true), save(), renderMarks()) }),
+          el('button', { class: 'btn small', type: 'button', text: 'Do it anyway', onclick: () => sendReply(m, 'Do it anyway.') }),
+        );
+      } else if (lastEntry(m)?.from === 'you') body.append(el('p', { class: 'mpop-hint', text: 'Your reply goes to Claude with the next send.' }));
+      else {
+        const t = el('textarea', { rows: 1, placeholder: 'Reply…', 'aria-label': 'Reply to Claude' });
+        t.addEventListener('input', () => autosize(t));
+        t.addEventListener('keydown', (e) => {
+          if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+          e.preventDefault();
+          if (t.value.trim()) sendReply(m, t.value);
+        });
+        body.append(t);
       }
     }
+    pop.replaceChildren(head, body);
+    if (foot.childNodes.length) pop.append(foot);
+    pop.hidden = false;
+    const t = $('textarea', pop);
+    if (t) autosize(t);
+    placePop(m);
+    if (focusText) t?.focus();
+  }
+  const svgIcon = (d) => {
+    const s = svg('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' });
+    s.append(svg('path', { d }));
+    return s;
+  };
+
+  /** Beside the pin, on the side away from what the note marks, kept inside the stage. */
+  function placePop(m) {
+    const pop = $('#note-pop');
+    const host = $('#stage-body').getBoundingClientRect();
+    const g = stage?.marksG.querySelector(`[data-id="${CSS.escape(m.id)}"]`);
+    const a = (g?.querySelector('.num, .pin-body') || stage?.el || $('#stage-body')).getBoundingClientRect();
+    const w = pop.offsetWidth;
+    const h = pop.offsetHeight;
+    const gap = 12;
+    // What the note marks lies towards its middle: open on the other side of the number.
+    const bodyRight = g && m.shape !== 'pin' ? anchorOf(m)[0] >= (m.shape === 'arrow' || m.shape === 'pen' ? m.points[0][0] : m.x + m.w * 0.15) : a.left < host.left + host.width / 2;
+    let left = bodyRight ? a.left - gap - w : a.right + gap;
+    if (left < host.left) left = a.right + gap;
+    if (left + w > innerWidth - 8) left = Math.max(host.left, a.left - gap - w);
+    const top = Math.max(host.top, Math.min(host.bottom - h, a.top - 8));
+    pop.style.left = `${left - host.left}px`;
+    pop.style.top = `${top - host.top}px`;
+  }
+
+  function stepNote(dir) {
+    const list = shownMarks();
+    const next = list[list.findIndex((x) => x.id === S.hot) + dir];
+    if (next) selectMark(next.id);
+  }
+
+  /** The author answers Claude on a note: it joins the thread, and the note is open again to be sent. */
+  async function sendReply(m, text) {
+    try {
+      await flush();
+      const out = await api('POST', 'api/reply', { mark: m.id, text });
+      Object.assign(m, { thread: out.thread, status: out.status, job: out.job });
+      renderMarks();
+    } catch (err) {
+      toast(`Couldn’t reply: ${err.message}`);
+    }
+  }
+
+
+  /** Open a note (its drawing and its popover), or close the open one with null. A note on another version opens there. */
+  function selectMark(id) {
+    if (!S.focus) return;
+    const { screen, state } = S.focus;
+    const m = id ? marksOf(screen, state).find((x) => x.id === id) : null;
+    S.hot = m ? m.id : null;
+    if (m && !READ_ONLY && markV(m) !== viewV()) {
+      S.viewV = markV(m) === latestV(screen, state) ? null : markV(m);
+      return renderStage();
+    }
+    renderMarks();
+    if (!m || !stage || m.shape === 'note') return;
+    // Bring the note into view in the mock.
+    const [, ay] = anchorOf(m);
+    try {
+      const win = stage.iframe.contentWindow;
+      if (ay < win.scrollY + 20 || ay > win.scrollY + win.innerHeight - 20) win.scrollTo({ top: Math.max(0, ay - win.innerHeight / 2), behavior: 'smooth' });
+    } catch {}
   }
 
   function deleteMark(id) {
@@ -1149,125 +1421,64 @@
       m.target = targetAt(ax, ay);
     }
     S.hot = m.id;
-    if (S.full) S.fsNote = true; // write its note now; it folds away when done
     save();
     setTool('select');
     renderMarks();
-    const t = $(`${S.full ? '#fs-list' : '.panel'} .mark[data-id="${CSS.escape(m.id)}"] textarea`);
-    t?.focus();
-    t?.scrollIntoView({ block: 'nearest' });
+    renderPop(true); // write its note now
     return m;
   }
 
+  const DRAW = ['box', 'ellipse', 'arrow', 'pen'];
   function setTool(tool) {
-    if (READ_ONLY) tool = 'select';
-    if (tool === 'note') {
-      if (S.focus) addMark({ shape: 'note' });
-      return;
-    }
+    if (READ_ONLY || isPast() || !['select', 'pin', ...DRAW].includes(tool)) tool = 'select';
     S.tool = tool;
-    $$('#rail button[data-tool], #fs-tools button[data-tool]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === tool)));
+    if (DRAW.includes(tool)) {
+      S.draw = tool;
+      store.set('draw', tool);
+    }
+    $$('#dock button[data-tool]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === tool)));
+    $('#draw-btn').setAttribute('aria-pressed', String(DRAW.includes(tool)));
+    $('#shapes').hidden = !DRAW.includes(tool);
     stage?.overlay.classList.toggle('drawing', tool !== 'select');
-    $('#tool-hint').textContent = READ_ONLY ? '' : HINTS[tool] || '';
+    if (tool !== 'select') {
+      closeFloats();
+      if (S.hot) selectMark(null);
+    }
   }
 
   // ---------- full screen ----------
 
-  /** Full screen: just the state, fitted to the window, and the floating toolbar (F, or the button by the zoom). */
-  function setFull(on) {
-    on = !!on && !!S.focus;
-    if (on === S.full) return;
-    S.full = on;
-    document.body.classList.toggle('fullscreen', on);
-    $('#fs-bar').hidden = !on;
-    $('#stage-full').setAttribute('aria-pressed', String(on));
-    if (on) {
-      closePops(null);
-      closeApp();
-      placeFsBar();
-    }
-    renderMarks(); // the panel's list and the full-screen one share the notes: bring the other up to date
-    resizeStage();
-  }
+  // ---------- the toolbar ----------
 
-  /** The toolbar's title, count, Send, and the selected mark's note card. */
-  function paintFs() {
-    if (!S.full || !S.focus) return;
-    const { screen, state } = S.focus;
-    const open = screenOpenCount(screen);
-    $('#fs-count').textContent = open;
-    $('#fs-count').hidden = !open;
-    $('#fs-send').disabled = !open;
-    $('#fs-send').title = open ? `Send this screen to Claude (${open})` : 'Nothing to send on this screen';
-    const marks = marksOf(screen, state);
-    $('#fs-marks').textContent = marks.length;
-    $('#fs-marks').hidden = !marks.length;
-    $('#fs-notes').disabled = !marks.length;
-    $('#fs-notes').title = !marks.length ? 'No marks on this state yet' : S.fsNote ? 'Fold the marks away' : `Show the marks (${marks.length} on this state)`;
-    $('#fs-notes').setAttribute('aria-pressed', String(S.fsNote && !!marks.length));
-    $('#fs-note').hidden = !(S.fsNote && marks.length);
-    const live = marks.filter((m) => m.status !== 'done').length;
-    $('#fs-note-count').textContent = `· ${marks.length}${live < marks.length ? ` (${marks.length - live} resolved)` : ''}`;
-  }
-
-  /** Put the toolbar where the author left it (kept inside the window), or docked at the bottom centre. */
-  function placeFsBar() {
-    const bar = $('#fs-bar');
-    if (!S.fsBar) {
-      bar.classList.remove('moved', 'flip');
+  /** Where the author left the toolbar (kept inside the window), or docked at the left edge. */
+  function placeDock() {
+    const bar = $('#dock');
+    if (!S.dock) {
+      bar.classList.remove('moved');
       bar.style.left = bar.style.top = '';
       return;
     }
     const r = bar.getBoundingClientRect();
-    const x = Math.max(8, Math.min(innerWidth - r.width - 8, S.fsBar.x));
-    const y = Math.max(8, Math.min(innerHeight - r.height - 8, S.fsBar.y));
     bar.classList.add('moved');
-    bar.classList.toggle('flip', x + r.width / 2 > innerWidth / 2); // in the right half, the note card opens on its left
-    bar.style.left = `${x}px`;
-    bar.style.top = `${y}px`;
+    bar.style.left = `${Math.max(8, Math.min(innerWidth - r.width - 8, S.dock.x))}px`;
+    bar.style.top = `${Math.max(8, Math.min(innerHeight - r.height - 8, S.dock.y))}px`;
   }
 
-  /** Show every mark on the state beside the toolbar (focusing the selected one's note), or fold them back into it. */
-  function showFsNote(on) {
-    if (!S.focus) return;
-    S.fsNote = !!on;
-    paintFs();
-    if (!on) return;
-    const li = S.hot && $(`#fs-list .mark[data-id="${CSS.escape(S.hot)}"]`);
-    li?.scrollIntoView({ block: 'nearest' });
-    (li?.querySelector('textarea') || $('#fs-note')).focus();
-  }
-
-  function wireFullscreen() {
-    // The toolbar's tools are the rail's, so they share keys, titles and pressed state.
-    for (const b of $$('#rail button[data-tool]')) {
-      const c = b.cloneNode(true);
-      c.addEventListener('click', () => setTool(S.tool === c.dataset.tool && c.dataset.tool !== 'select' ? 'select' : c.dataset.tool));
-      $('#fs-tools').append(c);
+  function wireDock() {
+    const pick = (tool) => setTool(S.tool === tool ? 'select' : tool);
+    $$('#dock button[data-tool]').forEach((b) => b.addEventListener('click', () => pick(b.dataset.tool)));
+    $('#draw-btn').addEventListener('click', () => (DRAW.includes(S.tool) ? setTool('select') : setTool(S.draw)));
+    $('#ask-tool').addEventListener('click', () => toggleAsk($('#askbox').hidden));
+    $('#askbox').addEventListener('submit', askHere);
+    $('#askbox-text').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) askHere(e);
+    });
+    for (const text of ['What’s the best design call here, and why?', 'How does this look at 768 wide?', 'Can we build this with the product’s design system?']) {
+      $('#ask-sugs').append(el('button', { type: 'button', text, onclick: () => (($('#askbox-text').value = text), $('#askbox-text').focus()) }));
     }
-    $('#stage-full').addEventListener('click', () => setFull(!S.full));
-    $('#fs-exit').addEventListener('click', () => setFull(false));
-    $('#fs-send').addEventListener('click', () => S.focus && sendToClaude(S.focus.screen));
-    $('#fs-notes').addEventListener('pointerdown', (e) => e.preventDefault()); // keep focus in the list, so the click toggles it
-    $('#fs-notes').addEventListener('click', () => showFsNote(!S.fsNote));
-    $('#fs-note-close').addEventListener('click', () => showFsNote(false));
-    // Done writing: Enter (Shift+Enter is a new line) leaves the note; focus leaving the list folds it into the toolbar,
-    // unless the pointer is over it (a delete, a click between rows).
-    $('#fs-list').addEventListener('keydown', (e) => {
-      if (e.target.matches('textarea') && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
-        e.preventDefault();
-        e.target.blur();
-        showFsNote(false);
-      }
-    });
-    $('#fs-note').addEventListener('focusout', (e) => {
-      const card = $('#fs-note');
-      if (e.relatedTarget && card.contains(e.relatedTarget)) return;
-      setTimeout(() => !card.contains(document.activeElement) && !card.matches(':hover') && showFsNote(false), 0);
-    });
     // Drag by the grip; double-click docks it back.
-    const bar = $('#fs-bar');
-    const grip = $('#fs-grip');
+    const bar = $('#dock');
+    const grip = $('#dock-grip');
     let drag = null;
     grip.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
@@ -1279,24 +1490,29 @@
     });
     grip.addEventListener('pointermove', (e) => {
       if (!drag) return;
-      S.fsBar = { x: e.clientX - drag.dx, y: e.clientY - drag.dy };
-      placeFsBar();
+      S.dock = { x: e.clientX - drag.dx, y: e.clientY - drag.dy };
+      placeDock();
     });
     const drop = () => {
       if (!drag) return;
       drag = null;
       bar.classList.remove('dragging');
-      store.set('fsBarV', S.fsBar);
+      store.set('dockV', S.dock);
     };
     grip.addEventListener('pointerup', drop);
     grip.addEventListener('pointercancel', drop);
     grip.addEventListener('dblclick', () => {
-      S.fsBar = null;
-      store.set('fsBarV', null);
-      placeFsBar();
+      S.dock = null;
+      store.set('dockV', null);
+      placeDock();
     });
-    addEventListener('resize', () => S.full && placeFsBar());
+    addEventListener('resize', () => S.focus && placeDock());
+    placeDock();
   }
+
+
+
+
 
   function wireDrawing(overlay, s) {
     let start = null;
@@ -1383,9 +1599,17 @@
         paintClaude();
         if (ev.type === 'hello') refresh(); // after a reconnect, catch up
       } else if (ev.type === 'jobs') {
+        const was = new Map(S.jobs.map((j) => [j.id, j.status]));
         S.jobs = ev.jobs;
+        if (ev.versions) setVersions(ev.versions);
+        // An ask has no note to hang its answer on: say it when it lands.
+        for (const j of S.jobs) if (j.kind === 'ask' && j.status === 'done' && was.has(j.id) && was.get(j.id) !== 'done' && j.summary) toast(`Claude: ${j.summary}`);
         paintClaude();
         paintWorking();
+        if (S.focus) {
+          paintUnder();
+          paintPrimary();
+        }
       } else if (ev.type === 'notes') {
         if (ev.from !== CLIENT) mergeIncoming(ev.notes);
       } else if (ev.type === 'file') {
@@ -1420,6 +1644,7 @@
         S.jobs = d.jobs;
         S.claude = d.claude;
         mergeIncoming(d.notes);
+        setVersions(d.versions);
         if (signature() !== S.sig) {
           const sc = $('#board');
           const [l, t] = [sc.scrollLeft, sc.scrollTop];
@@ -1433,8 +1658,8 @@
               if (first) openFocus(S.focus.screen, first.id);
               else closeFocus();
             } else {
-              renderStrip();
-              if (stage && (stage.rec.file !== d2.state.file || !sameDevice(stage.dev, deviceOf(d2.screen.id, d2.state.id)))) renderStage();
+              paintFocus();
+              if (!isPast() && stage && (stage.rec.file !== d2.state.file || !sameDevice(stage.dev, deviceOf(d2.screen.id, d2.state.id)))) renderStage();
             }
           }
         } else paintTexts();
@@ -1830,7 +2055,6 @@
     }
     $('#back').addEventListener('click', closeFocus);
     $('#send-btn').addEventListener('click', () => sendToClaude(null));
-    $('#send-screen').addEventListener('click', () => S.focus && sendToClaude(S.focus.screen));
     $('#activity-btn').addEventListener('click', () => togglePop('#activity-btn', '#activity', renderActivity));
     $('#export-btn').addEventListener('click', () =>
       togglePop('#export-btn', '#export-pop', () => {
@@ -1845,7 +2069,7 @@
     $('#export-text').addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) sendExport(e);
     });
-    wireFullscreen();
+    wireDock();
     document.addEventListener('click', (e) => {
       if (!e.target.closest('.pop-wrap')) closePops(null);
     });
@@ -1874,15 +2098,29 @@
     $('#zoom-out').addEventListener('click', () => setZoom(S.zoom - 0.05));
     $('#zoom-in').addEventListener('click', () => setZoom(S.zoom + 0.05));
 
-    // focus view
-    $$('#rail button[data-tool]').forEach((b) => b.addEventListener('click', () => setTool(S.tool === b.dataset.tool && b.dataset.tool !== 'select' ? 'select' : b.dataset.tool)));
-    $('#add-note').addEventListener('click', () => setTool('note'));
+    // the review workspace
+    $('#primary').addEventListener('click', onPrimary);
+    $('#prev-state').addEventListener('click', () => step(-1));
+    $('#next-state').addEventListener('click', () => step(1));
+    $('#viewing-back').addEventListener('click', () => showVersion(latestV(S.focus.screen, S.focus.state)));
+    $('#list-btn').addEventListener('click', () => {
+      S.round = !S.round;
+      renderMarks();
+    });
+    $('#round-close').addEventListener('click', () => {
+      S.round = false;
+      renderMarks();
+    });
+    $('#more-btn').addEventListener('click', () => {
+      const open = $('#more-pop').hidden;
+      closeFloats();
+      $('#more-pop').hidden = !open;
+      $('#more-btn').setAttribute('aria-expanded', String(open));
+      if (open) paintPanelNotes(true);
+    });
+    $('#progress').addEventListener('click', startReview);
     $('#flag-state').addEventListener('click', () => S.focus && flagState(S.focus.screen, S.focus.state));
     $('#flag-screen').addEventListener('click', () => S.focus && flagScreen(S.focus.screen));
-    $('#stage-fit').addEventListener('click', () => setStageZoom('fit'));
-    $('#stage-100').addEventListener('click', () => setStageZoom(1));
-    $('#stage-in').addEventListener('click', () => setStageZoom('in'));
-    $('#stage-out').addEventListener('click', () => setStageZoom('out'));
     $('#n-screen').addEventListener('input', (e) => {
       if (!S.focus) return;
       const s = (S.notes.screens[S.focus.screen] ||= { note: '', states: {} });
@@ -1908,43 +2146,55 @@
     const z = stageZoom(stage.dev);
     stage.z = z;
     sizeFrame(stage.rec, z);
+    const m = S.hot && shownMarks().find((x) => x.id === S.hot);
+    if (m && !$('#note-pop').hidden) placePop(m);
   }
 
   function onKey(e) {
     const typing = e.target.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]');
     if (e.key === 'Escape') {
-      if (typing && e.target.ownerDocument === document) return e.target.blur();
+      if (typing && e.target.ownerDocument === document && !e.target.closest('#note-pop')) return e.target.blur();
       if (!$('#activity').hidden || !$('#export-pop').hidden) return closePops(null);
       if (appOpen()) return closeApp();
+      if (S.focus && (!$('#more-pop').hidden || !$('#askbox').hidden)) return closeFloats();
       if (S.focus && S.tool !== 'select') return setTool('select');
-      if (S.full && S.fsNote) return showFsNote(false);
-      if (S.focus && S.hot) return selectMark(null, false);
-      if (S.full) return setFull(false);
+      if (S.focus && S.hot) return selectMark(null);
       if (S.focus) return closeFocus();
       return;
     }
+    if (S.focus && e.key === 'Enter' && (e.metaKey || e.ctrlKey) && $('#primary').dataset.act === 'send' && !$('#primary').hidden) {
+      e.preventDefault();
+      return onPrimary();
+    }
+    if (!S.focus && !READ_ONLY && e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      setSide(true);
+      return $('#side-filter').focus();
+    }
     if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === '[') {
+    if (e.key === '[' && !S.focus) {
       e.preventDefault();
       return setSide(!S.side);
     }
     const k = e.key.toLowerCase();
     if (S.focus) {
-      if (!READ_ONLY && TOOL_KEYS[k]) {
+      if (!READ_ONLY && !isPast() && TOOL_KEYS[k]) {
         e.preventDefault();
-        return setTool(TOOL_KEYS[k]);
+        return setTool(TOOL_KEYS[k] === 'draw' ? S.draw : TOOL_KEYS[k]);
       }
-      if (k === 'f') {
+      if (k === 'a') return approve(true);
+      if (k === 'r') {
+        S.round = !S.round;
+        return renderMarks();
+      }
+      if (k === '/') {
         e.preventDefault();
-        return setFull(!S.full);
+        return toggleAsk(true);
       }
-      if (k === '-' || k === '_') return setStageZoom('out');
-      if (k === '=' || k === '+') return setStageZoom('in');
-      if (k === '0') return setStageZoom('fit');
-      if (k === '1') return setStageZoom(1);
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
-        return step(e.key === 'ArrowLeft' ? -1 : 1);
+        const dir = e.key === 'ArrowLeft' ? -1 : 1;
+        return S.hot ? stepNote(dir) : step(dir); // with a note open, the arrows walk the notes
       }
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         if (e.target.ownerDocument !== document) return; // let the mock scroll
@@ -1953,12 +2203,16 @@
       }
       if ((e.key === 'Delete' || e.key === 'Backspace') && S.hot && !READ_ONLY) {
         const m = marksOf(S.focus.screen, S.focus.state).find((x) => x.id === S.hot);
-        if (m && m.status !== 'sent') {
+        if (m && (m.status || 'open') === 'open' && !(m.thread || []).length) {
           e.preventDefault();
           deleteMark(m.id);
         }
       }
       return;
+    }
+    if (!READ_ONLY && k === '/') {
+      e.preventDefault();
+      return openApp('app');
     }
     if (k === '-' || k === '_') setZoom(S.zoom - 0.05);
     else if (k === '=' || k === '+') setZoom(S.zoom + 0.05);
@@ -1993,7 +2247,7 @@
   }
 
   // Exposed for tests and screenshots.
-  window.dddBoard = { state: S, openFocus, closeFocus, addMark, setTool, setZoom, setStageZoom, selectMark, setSide, openApp, closeApp, goScreen, goFlow };
+  window.dddBoard = { state: S, openFocus, closeFocus, addMark, setTool, setZoom, selectMark, showVersion, approve, setSide, openApp, closeApp, goScreen, goFlow };
 
   boot();
 })();
