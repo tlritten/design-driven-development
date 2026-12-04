@@ -70,6 +70,8 @@ describe('server', () => {
     };
     assert.equal((await http(url + 'api/notes', 'PUT', notes)).status, 204);
     const back = (await http(url + 'api/project')).json.notes;
+    // the server adds what it owns: each mark's thread and the version it was written on
+    for (const m of notes.screens['thread-composer'].states.empty.marks) Object.assign(m, { thread: [], version: 1 });
     assert.deepEqual(back, notes);
     // a stale board can't flip a sent mark back to open
     const saved = loadNotes(dir);

@@ -11,12 +11,13 @@
 // Goes through the project's server when it runs (so the board updates at once); otherwise edits
 // the files directly.
 
+import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { call, findServer } from '../lib/client.mjs';
 import { failJob, finishJob, loadJobs, startJob } from '../lib/jobs.mjs';
 import { resolveProject, withFileLock } from '../lib/project.mjs';
 
-const USAGE = 'usage: node job.mjs <project> <start|done|fail> <job-id> [--summary S] [--files a,b] [--error E]\n       node job.mjs <project> list';
+const USAGE = 'usage: node job.mjs <project> <start|done|fail> <job-id> [--summary S] [--files a,b] [--replies file.json] [--error E]\n       node job.mjs <project> list';
 
 function fail(msg, code = 1) {
   console.error(`job: ${msg}`);
@@ -25,7 +26,7 @@ function fail(msg, code = 1) {
 
 let parsed;
 try {
-  parsed = parseArgs({ allowPositionals: true, options: { summary: { type: 'string' }, files: { type: 'string' }, error: { type: 'string' }, help: { type: 'boolean', short: 'h' } } });
+  parsed = parseArgs({ allowPositionals: true, options: { summary: { type: 'string' }, files: { type: 'string' }, replies: { type: 'string' }, error: { type: 'string' }, help: { type: 'boolean', short: 'h' } } });
 } catch (err) {
   fail(`${err.message}\n${USAGE}`, 2);
 }
@@ -52,7 +53,15 @@ if (!['start', 'done', 'fail'].includes(verb)) fail(`unknown action ${verb}\n${U
 if (!id) fail(`which job? ${USAGE}`, 2);
 if (verb === 'done' && !o.summary) console.error('job: no --summary; the board will show the job as done without one');
 
-const body = verb === 'done' ? { summary: o.summary || '', files: o.files ? o.files.split(',').map((s) => s.trim()).filter(Boolean) : [] } : verb === 'fail' ? { error: o.error || '' } : {};
+let replies = [];
+if (verb === 'done' && o.replies) {
+  try {
+    replies = JSON.parse(readFileSync(o.replies, 'utf8'));
+  } catch (err) {
+    fail(`can't read --replies ${o.replies}: ${err.message}`);
+  }
+}
+const body = verb === 'done' ? { summary: o.summary || '', files: o.files ? o.files.split(',').map((s) => s.trim()).filter(Boolean) : [], replies } : verb === 'fail' ? { error: o.error || '' } : {};
 
 let job;
 const port = await findServer(dir);
