@@ -96,6 +96,8 @@
     <div class="stage" id="stage">
       <div class="viewing-bar" id="viewing-bar" hidden>
         <span id="viewing-text"></span><span class="grow"></span>
+        <button class="btn small" id="viewing-compare" type="button"></button>
+        <button class="btn small live-only" id="viewing-restore" type="button" hidden></button>
         <button class="btn small primary" id="viewing-back" type="button"></button>
       </div>
       <div class="stage-body" id="stage-body">
@@ -148,6 +150,20 @@
       </div>
       <div class="round-body" id="round-body"></div>
     </aside>
+  </section>
+
+  <!-- The wrap-up: what the review settled, in the author's words. It is what the spec will say. -->
+  <section class="decided" id="decided" hidden aria-label="What was decided">
+    <div class="decided-in">
+      <button class="link" id="decided-back" type="button">← Back to the board</button>
+      <h1>What was decided</h1>
+      <p class="muted" id="decided-lede"></p>
+      <div id="decided-body"></div>
+      <div class="decided-foot live-only">
+        <button class="btn primary" id="decided-export" type="button">Export the spec</button>
+        <span class="muted small" id="decided-dest"></span>
+      </div>
+    </div>
   </section>
 
   <aside class="drawer" id="app-panel" hidden aria-label="Whole app">

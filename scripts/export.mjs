@@ -22,10 +22,11 @@ import { boardDevices, describeDevice, deviceText, resolveDevice, sameDevice } f
 import { expandComponents } from '../lib/components.mjs';
 import { describeMark, loadJobs } from '../lib/jobs.mjs';
 import { loadBoard, loadNotes, loadProject, logEvent, paths, PLUGIN_ROOT, resolveProject } from '../lib/project.mjs';
+import { listVersions, loadVersions, versionFile } from '../lib/review.mjs';
 import { shoot } from './shoot.mjs';
 
 /** Make a mock's root-relative links work from disk, one folder down from the export root. */
-export const relativize = (html) => html.replace(/(["'(=]\s*)\/(kit|assets|mocks)\//g, '$1../$2/').replace(/(["'(=]\s*)\/theme\.css\b/g, '$1../theme.css');
+export const relativize = (html, up = '../') => html.replace(/(["'(=]\s*)\/(kit|assets|mocks)\//g, `$1${up}$2/`).replace(/(["'(=]\s*)\/theme\.css\b/g, `$1${up}theme.css`);
 
 function copyTree(src, dest, transform = null) {
   if (!existsSync(src)) return 0;
@@ -46,13 +47,14 @@ function copyTree(src, dest, transform = null) {
 }
 
 /** The read-only board: ui/board.html with the project's data (and every state's device) in a script tag. */
-export function staticBoard({ project, board, notes, jobs }) {
+export function staticBoard({ project, board, notes, jobs, versions = {} }) {
   const shell = readFileSync(join(PLUGIN_ROOT, 'ui', 'board.html'), 'utf8');
-  const data = JSON.stringify({ project, board, devices: boardDevices(project, board), notes, jobs }).replace(/</g, '\\u003c');
+  const data = JSON.stringify({ project, board, devices: boardDevices(project, board), notes, jobs, versions }).replace(/</g, '\\u003c');
   return shell.replace('<script src="ui/board.js"></script>', `<script id="ddd-data" type="application/json">${data}</script>\n  <script src="ui/board.js"></script>`);
 }
 
-export function specSkeleton({ project, board, notes }) {
+export function specSkeleton({ project, board, notes, versions = {} }) {
+  const open = [];
   const L = [];
   const q = (s) => String(s || '').trim();
   L.push(`# ${project.name}`);
@@ -91,12 +93,20 @@ export function specSkeleton({ project, board, notes }) {
         L.push('**Decisions settled:** TODO', '');
         const material = [];
         if (q(stn.note)) material.push(`- Author's note: ${q(stn.note)}`);
-        for (const m of (stn.marks || []).filter((x) => x.status === 'done')) material.push(`- Resolved mark ${describeMark(m)}`);
+        const vs = versions[`${screen.id}--${state.id}`] || [];
+        if (vs.length) material.push(`- Versions: ${vs.length + 1}${stn.approved ? `; the author approved V${stn.approved.version}` : ''} (older ones are in \`versions/\`)`);
+        else if (stn.approved) material.push('- The author approved it as first written');
+        for (const m of (stn.marks || []).filter((x) => x.status === 'done')) {
+          const r = (m.thread || []).findLast((t) => t.from === 'claude');
+          if (!r) material.push(`- Resolved mark ${describeMark(m)}`);
+          else if (m.leave) open.push(`- ${screen.title} · ${state.title}: ${q(m.decision || m.text)} (Claude, ${r.outcome}: ${q(r.text)})`);
+          else material.push(`- Decided: ${q(m.decision || m.text)} (Claude, ${r.outcome}: ${q(r.text)})`);
+        }
         if (material.length) L.push('Material:', '', ...material, '');
       }
     }
   }
-  L.push('## Open questions', '', 'TODO: anything still undecided.', '');
+  L.push('## Open questions', '', ...(open.length ? ['Left for the build by the author:', '', ...open, ''] : []), 'TODO: anything still undecided.', '');
   return L.join('\n');
 }
 
@@ -121,11 +131,23 @@ export async function exportProject({ dir, out = null, shots = true }) {
   writeFileSync(join(dest, 'board.json'), JSON.stringify(board, null, 2) + '\n');
   writeFileSync(join(dest, 'notes.json'), JSON.stringify(notes, null, 2) + '\n');
   const { repo: _repo, ...publicProject } = project; // the author's local path doesn't belong in the repo
-  writeFileSync(join(dest, 'index.html'), staticBoard({ project: publicProject, board, notes, jobs }));
+  // Older versions of each state, where the read-only board's version chips look for them.
+  const versions = loadVersions(dir);
+  for (const flow of board.flows) for (const sc of flow.screens) for (const st of sc.states) {
+    const list = listVersions(dir, sc.id, st.id, versions);
+    for (const v of list.slice(0, -1)) {
+      const src = versionFile(dir, sc.id, st.id, v.n);
+      if (!src || !existsSync(src)) continue;
+      const d = join(dest, 'versions', `${sc.id}--${st.id}`);
+      mkdirSync(d, { recursive: true });
+      writeFileSync(join(d, `${v.n}.html`), relativize(expandComponents(readFileSync(src, 'utf8'), dir), '../../'));
+    }
+  }
+  writeFileSync(join(dest, 'index.html'), staticBoard({ project: publicProject, board, notes, jobs, versions }));
 
   const specPath = join(dest, 'spec.md');
   const skeletonPath = existsSync(specPath) ? join(dest, 'spec.skeleton.md') : specPath;
-  writeFileSync(skeletonPath, specSkeleton({ project, board, notes }));
+  writeFileSync(skeletonPath, specSkeleton({ project, board, notes, versions }));
 
   let screens = { shot: [], skipped: 'not asked for' };
   if (shots) screens = await shoot({ dir, out: join(dest, 'screens') });

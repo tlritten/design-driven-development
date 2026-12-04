@@ -6,6 +6,7 @@ import { after, before, describe, test } from 'node:test';
 import { loadJobs, packFile } from '../lib/jobs.mjs';
 import { loadNotes, saveNotes } from '../lib/project.mjs';
 import { listVersions } from '../lib/review.mjs';
+import { exportProject } from '../scripts/export.mjs';
 import { startServer } from '../lib/server.mjs';
 import { announce, http, makeProject, mark, run, sandbox } from './helpers.mjs';
 
@@ -97,5 +98,23 @@ describe('review loop', () => {
     assert.equal(ok.status, 200, ok.text);
     assert.deepEqual(marksOf()[1].thread.map((t) => t.outcome || t.from), ['changed', 'you', 'declined']);
     assert.equal(listVersions(dir, 'thread-composer', 'empty').length, 2, 'no file changed, so no new version');
+  });
+
+  test('restoring version 1 makes it version 3; the export carries the versions and what was decided', async () => {
+    const r = await http(url + 'api/restore', 'POST', { screen: 'thread-composer', state: 'empty', n: 1 });
+    assert.equal(r.status, 200, r.text);
+    assert.deepEqual(listVersions(dir, 'thread-composer', 'empty').map((v) => v.n), [1, 2, 3]);
+    assert.match(readFileSync(join(dir, FILE), 'utf8'), /Keep going/);
+    assert.match((await http(url + 'versions/thread-composer--empty/2.html')).text, /Carry on/);
+    assert.equal((await http(url + 'api/restore', 'POST', { screen: 'thread-composer', state: 'empty', n: 3 })).status, 400);
+    assert.equal((await http(url + 'api/restore', 'POST', { screen: 'thread-composer', state: 'empty', n: 8 })).status, 404);
+
+    const out = join(sb.base, 'out');
+    await exportProject({ dir, out, shots: false });
+    assert.match(readFileSync(join(out, 'versions', 'thread-composer--empty', '2.html'), 'utf8'), /Carry on/);
+    assert.match(readFileSync(join(out, 'index.html'), 'utf8'), /"versions":\{"thread-composer--empty"/);
+    const spec = readFileSync(join(out, 'spec.md'), 'utf8');
+    assert.match(spec, /Versions: 3/);
+    assert.match(spec, /Decided: Why two buttons\? \(Claude, answered: One continues, one finishes\.\)/);
   });
 });

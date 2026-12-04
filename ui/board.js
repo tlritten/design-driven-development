@@ -59,6 +59,7 @@
     viewV: null, // the past version in view, or null: the latest
     fresh: false, // the state in view has a version the author hadn't seen before this visit
     round: false, // the list of notes beside the mock is open
+    compare: false, // the past version in view is shown against the latest, either side of a handle
     draw: store.get('draw', 'box'), // the Draw tool's last shape
     dock: store.get('dockV', null), // where the author left the toolbar ({ x, y }), or null: docked
     tool: 'select',
@@ -282,7 +283,9 @@
     const b = $('#progress');
     b.hidden = !all.length || !!S.focus;
     b.textContent = READ_ONLY ? `${done} of ${all.length} approved` : done === all.length ? `All ${all.length} approved` : done ? `Continue review · ${done} of ${all.length} approved` : `Start review · ${plural(all.length, 'state')}`;
-    b.disabled = READ_ONLY || done === all.length;
+    const all_ = done === all.length;
+    if (all_) b.textContent = READ_ONLY ? 'What was decided' : `✓ All ${all.length} approved · See what was decided →`;
+    b.disabled = READ_ONLY && !all_;
     for (const f of frames) {
       if (!f.el.closest('#board')) continue;
       f.el.classList.toggle('approved', isApproved(f.screen, f.state));
@@ -292,6 +295,39 @@
   function startReview() {
     const next = allStates().find((x) => !isApproved(x.screen.id, x.state.id));
     if (next) openFocus(next.screen.id, next.state.id);
+    else openDecided();
+  }
+
+  /** The wrap-up: every note Claude answered, as a sentence the author can reword or leave for the build. */
+  function openDecided() {
+    const items = allStates().flatMap((x) => marksOf(x.screen.id, x.state.id).filter(lastReply).map((m) => ({ m, x })));
+    const row = ({ m, x }) => {
+      const r = lastReply(m);
+      const t = el('textarea', { rows: '2', 'aria-label': 'What was decided', text: m.decision ?? ((m.thread || []).findLast((y) => y.from === 'you')?.text || m.text || '') });
+      t.readOnly = READ_ONLY;
+      t.addEventListener('input', () => {
+        m.decision = t.value;
+        save();
+      });
+      const li = el('li', {}, t, el('p', { class: 'muted small', text: `${x.screen.title} · ${x.state.title || x.state.id} · V${markV(m)} · ${OUTCOME[r.outcome] || ''}: ${r.text}` }));
+      if (!READ_ONLY) {
+        li.append(el('button', { class: 'link', type: 'button', text: m.leave ? 'Decide now' : 'Leave for the build', onclick: () => {
+          m.leave = !m.leave;
+          save();
+          openDecided();
+        } }));
+      }
+      return li;
+    };
+    const group = (title, list) => (list.length ? [el('h2', { text: `${title} · ${list.length}` }), el('ol', {}, ...list.map(row))] : []);
+    $('#decided-lede').textContent = items.length ? (READ_ONLY ? 'What the review settled.' : 'This is what the spec will say. Edit anything.') : 'No notes were needed: every state was approved as Claude wrote it.';
+    $('#decided-body').replaceChildren(...group('Decided', items.filter((i) => !i.m.leave)), ...group('Still open', items.filter((i) => i.m.leave)));
+    $('#decided-dest').textContent = S.project?.repo ? `Writes to ${S.project.repo}/docs/design/${S.project.slug}/` : '';
+    $('#decided').hidden = false;
+  }
+  function closeDecided() {
+    flush();
+    $('#decided').hidden = true;
   }
 
   const allStates = () => S.board.flows.flatMap((f) => (f.screens || []).flatMap((s) => (s.states || []).map((st) => ({ flow: f, screen: s, state: st }))));
@@ -820,6 +856,15 @@
     s.append(catcher, scroller);
     overlay.append(s);
     fr.box.append(overlay);
+    if (S.compare) {
+      // The latest version lies over the old one, cut at the handle. The handle is a range input over the
+      // whole mock. ponytail: neither mock scrolls while comparing; sync their scroll if long mocks need it.
+      const now = el('iframe', { class: 'cmp-new', src: d.state.file, title: 'The latest version', tabindex: '-1', scrolling: 'no' });
+      now.style.cssText = fr.iframe.style.cssText;
+      const cut = el('input', { class: 'cmp', type: 'range', min: '0', max: '100', value: '50', 'aria-label': 'Where the old version ends and the new one begins' });
+      cut.addEventListener('input', () => fr.box.style.setProperty('--cut', `${cut.value}%`));
+      fr.box.append(now, el('span', { class: 'cmp-tag', text: `V${viewV()}` }), el('span', { class: 'cmp-tag new', text: `V${latestV(d.screen.id, d.state.id)}` }), cut, el('span', { class: 'cmp-line' }));
+    }
     holder.append(fr.el);
     stage = { el: fr.el, iframe: fr.iframe, overlay, svg: s, scroller, marksG, previewG, z, sx: 0, sy: 0, rec: fr.rec, dev };
     fr.iframe.addEventListener('load', () => attachFrame(fr.iframe));
@@ -909,14 +954,22 @@
     const listed = S.round && roundMarks().length > 0;
     $('#focus').classList.toggle('with-round', listed);
     $('#round').hidden = !listed;
+    if (!past) S.compare = false;
     $('#stage').classList.toggle('past', past);
+    $('#stage').classList.toggle('comparing', S.compare);
     $('#dock').hidden = past;
     $('#viewing-bar').hidden = !past;
     if (past) {
       const v = versOf(d.screen.id, d.state.id).find((x) => x.n === viewV());
       const until = versOf(d.screen.id, d.state.id).find((x) => x.n === viewV() + 1);
-      $('#viewing-text').replaceChildren('You’re looking at ', el('b', { text: `V${v.n}` }), el('span', { class: 'muted', text: `${until?.at ? ` · replaced ${clock(until.at)}` : ''} · the mock is read-only` }));
-      $('#viewing-back').textContent = `Back to V${latestV(d.screen.id, d.state.id)}`;
+      const last = latestV(d.screen.id, d.state.id);
+      if (S.compare) $('#viewing-text').replaceChildren('Comparing ', el('b', { text: `V${v.n}` }), ' and ', el('b', { text: `V${last}` }), el('span', { class: 'muted', text: ' · drag the handle' }));
+      else $('#viewing-text').replaceChildren('You’re looking at ', el('b', { text: `V${v.n}` }), el('span', { class: 'muted', text: `${until?.at ? ` · replaced ${clock(until.at)}` : ''} · the mock is read-only` }));
+      $('#viewing-compare').hidden = S.compare;
+      $('#viewing-compare').textContent = `Compare with V${last}`;
+      $('#viewing-restore').hidden = !S.compare || READ_ONLY;
+      $('#viewing-restore').textContent = `Restore V${v.n}`;
+      $('#viewing-back').textContent = S.compare ? 'Done' : `Back to V${last}`;
     }
     paintUnder();
     paintVers();
@@ -972,8 +1025,28 @@
     b.title = S.round ? 'Hide the list (R)' : 'List the notes on this state (R)';
   }
 
+  function setCompare(on) {
+    if (!S.focus || !isPast()) return;
+    S.compare = on;
+    S.hot = null;
+    renderStage();
+  }
+  async function restoreViewed() {
+    const { screen, state } = S.focus;
+    try {
+      const r = await api('POST', 'api/restore', { screen, state, n: viewV() });
+      S.compare = false;
+      S.viewV = null;
+      setVersions(r.versions);
+      renderStage();
+    } catch (err) {
+      toast(err.message);
+    }
+  }
+
   function showVersion(n) {
     if (!S.focus) return;
+    S.compare = false;
     S.viewV = n === latestV(S.focus.screen, S.focus.state) ? null : n;
     S.hot = null;
     setTool('select');
@@ -2102,7 +2175,15 @@
     $('#primary').addEventListener('click', onPrimary);
     $('#prev-state').addEventListener('click', () => step(-1));
     $('#next-state').addEventListener('click', () => step(1));
-    $('#viewing-back').addEventListener('click', () => showVersion(latestV(S.focus.screen, S.focus.state)));
+    $('#viewing-back').addEventListener('click', () => (S.compare ? setCompare(false) : showVersion(latestV(S.focus.screen, S.focus.state))));
+    $('#viewing-compare').addEventListener('click', () => setCompare(true));
+    $('#viewing-restore').addEventListener('click', restoreViewed);
+    $('#decided-back').addEventListener('click', closeDecided);
+    $('#decided-export').addEventListener('click', () => {
+      closeDecided();
+      $('#export-text').value = EXPORT_TEXT;
+      $('#export-form').requestSubmit();
+    });
     $('#list-btn').addEventListener('click', () => {
       S.round = !S.round;
       renderMarks();
@@ -2157,6 +2238,8 @@
       if (!$('#activity').hidden || !$('#export-pop').hidden) return closePops(null);
       if (appOpen()) return closeApp();
       if (S.focus && (!$('#more-pop').hidden || !$('#askbox').hidden)) return closeFloats();
+      if (!$('#decided').hidden) return closeDecided();
+      if (S.focus && S.compare) return setCompare(false);
       if (S.focus && S.tool !== 'select') return setTool('select');
       if (S.focus && S.hot) return selectMark(null);
       if (S.focus) return closeFocus();

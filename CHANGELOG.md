@@ -7,7 +7,10 @@
 - Claude answers every mark (`job.mjs done --replies`): Answered, Changed, Kept or Didn't change. The author can reply back, or accept a "Didn't change".
 - A job that changes a mock makes a new version. Older versions open read-only from the chips under the mock.
 - States can be approved; the board shows how far the review is.
-- Not yet: comparing two versions, a wrap-up of decisions, versions in the export. See `docs/design/calm-review-loop/spec.md`.
+- A past version can be compared with the latest either side of a handle, and restored (it becomes the newest version).
+- When every state is approved, "What was decided" lists each answered note as an editable sentence, or leaves it for the build; Export the spec starts there.
+- The export carries each state's older versions, approvals and decisions.
+- Not yet: questions Claude raises itself in "Still open", an answer to an Ask beyond the activity summary. See `docs/design/calm-review-loop/spec.md`.
 
 ## 0.5.0 (2026-11-15): components, a vertical board, removal flags
 
