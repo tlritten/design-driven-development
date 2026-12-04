@@ -1,0 +1,96 @@
+<!doctype html>
+<!-- 3 · Leave notes · The list of notes.
+     Skeleton: j3-note--ready.html with the notes button under the mock pressed. The side panel is the list
+     of this state's notes (the same panel that later holds Claude's replies). Note 2's row is pointed at,
+     so its pin lights up on the mock; clicking the row opens the note at its pin (j3-note--reopen). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>3 · Leave notes · The list of notes</title>
+<link rel="stylesheet" href="../theme.css">
+<style>
+  /* Only what this state adds to theme.css. */
+</style>
+</head>
+<body class="mock">
+
+<header class="top">
+  <div class="top-left">
+    <button class="icon-btn back" type="button" title="Back to the board, Getting paid faster (Esc)"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+    <div class="crumbs"><span class="crumb-rest">Invoices ·</span><span class="project-name">A busy month</span></div>
+    <span class="pager"><button type="button" title="Previous state (←)"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><span>1 of 3</span><button type="button" title="Next state (→)"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button></span>
+  </div>
+  <div class="top-right">
+    <button class="btn primary" type="button">Send 3 notes<span class="kbd">⌘⏎</span></button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side"></nav>
+
+  <section class="calm with-round">
+    <div class="calm-stage has-side">
+      <div class="stage-frame">
+        <div class="frame shot k-browser" style="--z:0.69">
+          <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="addr"><span class="addr-text">A busy month</span></span></div>
+          <div class="screenbox"><img src="../assets/inv-busy.png" alt="Ledgerly · Invoices: an overdue banner above a table of nine invoices"></div>
+          <svg class="marks-svg" viewBox="0 0 1440 900" aria-hidden="true">
+            <!-- note 1 · ellipse around the overdue banner -->
+            <g class="mk">
+              <ellipse class="shape area" cx="840" cy="198" rx="592" ry="36"/>
+              <circle class="num" cx="262" cy="172" r="17"/><text class="num-t" x="262" y="173">1</text>
+            </g>
+            <!-- note 2 · arrow to the first Overdue badge (pointed at: the pin lights up, nothing else appears) -->
+            <g class="mk hot">
+              <path class="shape" d="M1196 336 L1100 404"/><path class="shape" d="M1130 402 L1100 404 L1110 376"/>
+              <circle class="num" cx="1206" cy="328" r="17"/><text class="num-t" x="1206" y="329">2</text>
+            </g>
+            <!-- note 3 · pen stroke down the amounts -->
+            <g class="mk">
+              <path class="shape" d="M1310 404 C1318 470 1304 540 1312 610 S1306 720 1311 784"/>
+              <circle class="num" cx="1326" cy="394" r="17"/><text class="num-t" x="1326" y="395">3</text>
+            </g>
+          </svg>
+        </div>
+        <div class="under"><p class="calm-intent">Overdue invoices get a banner with one action.<span class="more">Why · More</span></p><div class="under-tools"><button class="vmenu replies-toggle" type="button" aria-pressed="true" title="Hide the list (R)"><svg class="pin" viewBox="0 0 16 16"><path d="M8 14.5s4.5-4.2 4.5-7.6a4.5 4.5 0 0 0-9 0c0 3.4 4.5 7.6 4.5 7.6z"/></svg>3 notes</button></div></div>
+      </div>
+
+      <div class="dock vert" role="toolbar" aria-label="Tools">
+        <span class="dock-grip" title="Invoices · A busy month · drag to move, double-click to dock"></span>
+        <button type="button" title="Pin a note (N)"><svg viewBox="0 0 16 16"><path d="M8 14.5s4.5-4.2 4.5-7.6a4.5 4.5 0 0 0-9 0c0 3.4 4.5 7.6 4.5 7.6z"/><circle cx="8" cy="6.9" r="1.5"/></svg></button>
+        <button type="button" title="Draw: box, ellipse, arrow, pen (D)"><svg viewBox="0 0 16 16"><path d="M2.5 12.5c2-3 3.2-.2 5-2.5s1.3-5 3.5-6.5 3 .5 2.5 1.5"/></svg></button>
+        <span class="dock-sep"></span>
+        <button class="ask" type="button" title="Ask Claude anything about this state (/) · Claude is connected"><svg viewBox="0 0 16 16"><path d="M3 3h10v7.5H8.5L5.5 13v-2.5H3z"/></svg><i class="claude-dot"></i></button>
+      </div>
+    </div>
+
+    <aside class="round notes" aria-label="Your notes on this state">
+      <div class="round-head">
+        <div>
+          <p class="round-title">Your 3 notes</p>
+          <p class="round-sub">Not sent yet</p>
+        </div>
+        <button class="icon-btn" type="button" title="Close (Esc). Reopen with the 3 notes button under the mock."><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      </div>
+      <div class="round-body">
+        <div class="rcard">
+          <div class="rcard-top"><span class="n">1</span><span class="muted small">10:44</span><span class="grow"></span></div>
+          <p class="rcard-you">This is redundant with the Overdue tab right under it. What is the best design call here and why?</p>
+        </div>
+        <div class="rcard hot">
+          <div class="rcard-top"><span class="n">2</span><span class="muted small">10:46</span><span class="grow"></span></div>
+          <p class="rcard-you">Put Remind on the overdue rows themselves, next to the invoice.</p>
+        </div>
+        <div class="rcard">
+          <div class="rcard-top"><span class="n">3</span><span class="muted small">10:48</span><span class="grow"></span></div>
+          <p class="rcard-you">I like the right-aligned amounts. Easy to scan down the column.</p>
+        </div>
+      </div>
+      <div class="round-foot">Click a note to open it where it was written. Claude's replies will appear here, on each note.</div>
+    </aside>
+  </section>
+</div>
+
+</body>
+</html>

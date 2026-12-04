@@ -1,0 +1,185 @@
+<!doctype html>
+<!-- The design-driven-development board: every flow, screen and state of a project as live frames, each
+     sized to its state's device (phone, tablet, desktop, laptop or a custom size).
+     Served by lib/server.mjs at /; export.mjs reuses it, read-only, for the exported spec. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Board · design-driven-development</title>
+  <link rel="stylesheet" href="ui/board.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top-left">
+      <button class="icon-btn" id="side-btn" type="button" title="Show or hide flows and screens ([)" aria-controls="side" aria-expanded="true">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6 3v10"/></svg>
+      </button>
+      <button class="icon-btn back" id="back" type="button" title="Back to the board (Esc)" hidden>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>
+      </button>
+      <div class="crumbs">
+        <span class="project-name" id="project-name">…</span>
+        <span class="crumb-rest" id="crumb-rest"></span>
+      </div>
+      <span class="readonly-tag" id="readonly-tag" hidden>Exported spec</span>
+    </div>
+    <div class="top-right">
+      <span class="pill" id="claude-pill" data-state="offline" title="">
+        <span class="dot"></span><span class="pill-text">Claude offline</span>
+      </span>
+      <div class="pop-wrap live-only">
+        <button class="btn ghost" id="activity-btn" type="button" aria-expanded="false">Activity<span class="count" id="activity-count" hidden></span></button>
+        <div class="pop activity" id="activity" hidden></div>
+      </div>
+      <div class="pop-wrap live-only">
+        <button class="btn ghost" id="export-btn" type="button" aria-expanded="false">Export</button>
+        <div class="pop export" id="export-pop" hidden>
+          <p class="pop-title">Export the spec</p>
+          <p class="muted">When the experience is right, say this to Claude. It writes the spec, the mocks and a read-only board into the product's repo.</p>
+          <div class="say"><code id="export-say">export the spec</code><button class="btn small" id="export-copy" type="button">Copy</button></div>
+          <p class="muted small" id="export-dest"></p>
+        </div>
+      </div>
+      <button class="btn live-only" id="ask-btn" type="button">Ask Claude…</button>
+      <button class="btn primary live-only" id="send-btn" type="button" disabled>Send to Claude<span class="count" id="send-count">0</span></button>
+    </div>
+  </header>
+
+  <nav class="side" id="side" aria-label="Flows and screens">
+    <div class="side-head">
+      <p class="side-project" id="side-project"></p>
+      <p class="side-goal" id="side-goal"></p>
+    </div>
+    <button class="side-app" id="side-app" type="button" aria-controls="app-panel">
+      <span class="side-app-icon"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.3"/><rect x="9" y="2" width="5" height="5" rx="1.3"/><rect x="2" y="9" width="5" height="5" rx="1.3"/><rect x="9" y="9" width="5" height="5" rx="1.3"/></svg></span>
+      <span class="side-app-text"><span class="side-app-title">Whole app</span><span class="side-app-sub" id="side-app-sub">Brand, design, wording</span></span>
+      <span class="s-work" id="side-app-work" hidden></span>
+    </button>
+    <div class="side-filter">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+      <input id="side-filter" type="search" placeholder="Find a screen" autocomplete="off" spellcheck="false" aria-label="Find a screen">
+    </div>
+    <div class="side-tree" id="side-tree"></div>
+    <p class="side-none muted small" id="side-none" hidden>No screen matches.</p>
+  </nav>
+
+  <main id="board" class="board" tabindex="-1">
+    <div class="board-inner" id="board-inner"></div>
+    <div class="empty" id="empty" hidden>
+      <p class="empty-title">No screens yet</p>
+      <p class="muted">Claude adds flows, screens and states as it writes the mocks. They appear here as soon as they exist.</p>
+    </div>
+  </main>
+
+  <div class="zoom" id="zoom" role="group" aria-label="Zoom">
+    <button class="icon-btn" id="zoom-out" type="button" title="Zoom out (−)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9"/></svg></button>
+    <input id="zoom-range" type="range" min="0.35" max="1" step="0.05" aria-label="Zoom">
+    <button class="icon-btn" id="zoom-in" type="button" title="Zoom in (+)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9M8 3.5v9"/></svg></button>
+    <span class="zoom-val" id="zoom-val">55%</span>
+  </div>
+
+  <section class="focus" id="focus" hidden>
+    <nav class="rail" id="rail" aria-label="Tools">
+      <button type="button" data-tool="select" title="Select (V)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5v10l2.8-2.6 1.9 4.1 1.6-.7-1.9-4.1h3.8z" class="fill"/></svg></button>
+      <span class="rail-sep"></span>
+      <button type="button" data-tool="pin" title="Pin (P)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.5s4.5-4.2 4.5-7.6a4.5 4.5 0 0 0-9 0c0 3.4 4.5 7.6 4.5 7.6z"/><circle cx="8" cy="6.9" r="1.5"/></svg></button>
+      <button type="button" data-tool="box" title="Box (B)"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="9" rx="2"/></svg></button>
+      <button type="button" data-tool="ellipse" title="Ellipse (E)"><svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="8" rx="5.8" ry="4.6"/></svg></button>
+      <button type="button" data-tool="arrow" title="Arrow (A)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M7 3h6v6"/></svg></button>
+      <button type="button" data-tool="pen" title="Pen (D)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 12.5c2-3 3.2-.2 5-2.5s1.3-5 3.5-6.5 3 .5 2.5 1.5"/></svg></button>
+      <span class="rail-sep"></span>
+      <button type="button" data-tool="note" title="Note on the whole state (N)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h10v7.5H8.5L5.5 13v-2.5H3z"/></svg></button>
+    </nav>
+
+    <div class="stage" id="stage">
+      <div class="stage-head">
+        <div class="stage-title">
+          <span class="stage-state" id="stage-state"></span>
+          <span class="stage-pos muted" id="stage-pos"></span>
+        </div>
+        <div class="stage-tools">
+          <span class="hint muted" id="tool-hint"></span>
+          <span class="stage-device muted" id="stage-device"></span>
+          <div class="stage-zoom" role="group" aria-label="Zoom">
+            <button class="btn small ghost" id="stage-fit" type="button" title="Fit the frame (0)">Fit</button>
+            <button class="icon-btn small" id="stage-out" type="button" title="Zoom out (−)" aria-label="Zoom out"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9"/></svg></button>
+            <span class="zoom-val" id="stage-zoom-val">100%</span>
+            <button class="icon-btn small" id="stage-in" type="button" title="Zoom in (+)" aria-label="Zoom in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9M8 3.5v9"/></svg></button>
+            <button class="btn small ghost" id="stage-100" type="button" title="Actual size: one CSS pixel per pixel (1)">100%</button>
+          </div>
+        </div>
+      </div>
+      <div class="stage-body" id="stage-body">
+        <div class="stage-frame" id="stage-frame"></div>
+      </div>
+      <div class="strip" id="strip"></div>
+    </div>
+
+    <aside class="panel" id="panel">
+      <div class="panel-scroll">
+        <section class="p-sec">
+          <p class="label" id="p-flow"></p>
+          <h2 class="p-title" id="p-screen"></h2>
+          <p class="p-intent" id="p-screen-intent"></p>
+        </section>
+        <section class="p-sec">
+          <p class="label">This state <span class="muted" id="p-state-name"></span></p>
+          <p class="p-intent" id="p-state-intent"></p>
+        </section>
+        <section class="p-sec">
+          <p class="label">Your notes</p>
+          <label class="field"><span>On the screen</span><textarea id="n-screen" rows="2" placeholder="Context or intent for the whole screen"></textarea></label>
+          <label class="field"><span>On this state</span><textarea id="n-state" rows="2" placeholder="Anything about this state"></textarea></label>
+        </section>
+        <section class="p-sec">
+          <div class="label-row"><p class="label">Marks <span class="muted" id="marks-count"></span></p><button class="btn small ghost live-only" id="add-note" type="button">+ Note</button></div>
+          <ol class="marks" id="marks"></ol>
+          <p class="muted small marks-empty" id="marks-empty">Pick a tool on the left (P, B, E, A, D) and draw on the mock. Each mark gets a number and a note.</p>
+          <details class="resolved" id="resolved" hidden><summary>Resolved <span id="resolved-count"></span></summary><ol class="marks" id="marks-done"></ol></details>
+        </section>
+      </div>
+      <div class="panel-foot live-only">
+        <button class="btn primary wide" id="send-screen" type="button" disabled>Send this screen to Claude</button>
+      </div>
+    </aside>
+  </section>
+
+  <aside class="drawer" id="app-panel" hidden aria-label="Whole app">
+    <div class="drawer-head">
+      <div>
+        <p class="label">Whole app</p>
+        <h2 class="p-title">Ask Claude</h2>
+      </div>
+      <button class="icon-btn" id="app-close" type="button" title="Close (Esc)" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+    </div>
+    <div class="drawer-scroll">
+      <section class="p-sec">
+        <p class="label">Design direction</p>
+        <p class="p-help">What every screen should feel like: brand, tone, type, colour. Claude reads it with every request here.</p>
+        <textarea id="n-app" rows="3" placeholder="Warm and calm, like a paper notebook. One accent colour. Big, friendly type."></textarea>
+      </section>
+      <section class="p-sec live-only">
+        <p class="label">New request</p>
+        <form id="ask-form">
+          <textarea id="ask-text" rows="3" placeholder="Make it feel warmer" required></textarea>
+          <label class="field"><span>Applies to</span><select id="ask-scope"></select></label>
+          <p class="p-help" id="ask-hint"></p>
+          <div class="form-actions"><button class="btn primary" type="submit" id="ask-send">Send to Claude</button></div>
+        </form>
+      </section>
+      <section class="p-sec">
+        <p class="label">Requests <span class="muted" id="asks-count"></span></p>
+        <ol class="asks" id="asks-list"></ol>
+        <p class="p-help" id="asks-empty">Nothing asked yet.</p>
+      </section>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script id="ddd-data" type="application/json">{"project":{"slug":"the-board-as-a-review-workspace","name":"The board as a review workspace","goal":"Redesign the board's review loop on patterns proven in design, creative-review, code-review and AI-builder tools (Mobbin research), for the needs found in past boards.","createdAt":"2026-12-02T16:42:52.819Z","updatedAt":"2026-12-04T18:30:37.160Z","device":"desktop"},"board":{"flows":[{"id":"journey","title":"One review, start to finish","intent":"The whole experience in order, for one author and one board. An earlier draft of this design showed every capability at once: the same mark in three places, kinds and statuses in four colours, tabs and fields for things used once a session. This one shows one thing at a time. The mock is the screen; notes, replies, versions and everything else appear when they're needed and leave when they're done.","screens":[{"id":"j1-open","title":"1 · Open the board","intent":"The board Claude wrote is a list of things to look at, with one obvious way in. Decision to check: the top bar holds only the project, Claude's status and one button.","states":[{"id":"fresh","title":"A fresh board","intent":"Nothing reviewed yet, so the only prompt is Start review. No status chips on frames until there is a status worth showing.","file":"mocks/j1-open--fresh.html"}]},{"id":"j2-look","title":"2 · Look at one state","intent":"The mock, as large as it fits, and almost nothing else: no side panels, no tabs, no filmstrip. Decision to check: the screen's other states are a pager (1 of 3), and the intent is one line under the mock.","states":[{"id":"clean","title":"Just the mock","intent":"Looking comes before marking, so nothing competes with the design. Tools are two: Note and Draw. Approve is already there for the state that is simply right.","file":"mocks/j2-look--clean.html"},{"id":"more","title":"More about this state","intent":"Plugin 0.5.0 keeps three things in the focus view's side panel: the full intent, the author's own note on the screen and state, and Remove this state / Remove this screen. The calm workspace has no side panel, so they live behind More on the line under the mock. Decision to check: removal is here and on the board's frames, never in the toolbar, because it is rare and destructive.","file":"mocks/j2-look--more.html"}]},{"id":"j3-note","title":"3 · Leave notes","intent":"A note is a pin or a drawing with words, written where it points, and it behaves like a comment in Figma: at rest only its numbered pin shows, a click opens it. There are no kinds to pick: Claude can tell a question from a change request from praise, and says which it took it as when it replies. Decision to check: dropping Change / Question / Keep from the author's side; click, not hover, to read a note.","states":[{"id":"writing","title":"Writing a note","intent":"One field and Enter. The popover is the only place the note's text lives; there is no second list of it in a panel. Draw opens a small strip of shapes beside the toolbar instead of a permanent row of five tools. Decision to check: as soon as a note exists Approve leaves the top bar and the button reads Send 1 note, secondary until the note is Done so there is one primary on screen.","file":"mocks/j3-note--writing.html"},{"id":"ready","title":"Three notes, ready","intent":"At rest a note is only its numbered pin: the drawings are hidden, so three notes cover three small circles of the design and nothing else. Pointing at a pin lights it up and shows no text (Figma's hover preview is the thing its own users complain about). The one button now says what it will do: Send 3 notes. Approve is not offered while notes are unsent; deleting the notes brings it back.","file":"mocks/j3-note--ready.html"},{"id":"reopen","title":"Opening a note again","intent":"Clicking a pin opens the note: its drawing appears on the mock and its popover opens beside the pin, with the text editable until it is sent. Click elsewhere or Esc closes it and the mock is back to pins. Left and right arrows (or the '2 of 3' pager in the popover's header) step through this state's notes without closing, which replaces glancing by hover. Decision to check: Done is an outline button, because Send 3 notes stays the one primary; the popover opens on the side of the pin away from what the note points at, and can be dragged.","file":"mocks/j3-note--reopen.html"},{"id":"list","title":"The list of notes","intent":"The notes button under the mock opens the side panel as a list of this state's notes, before anything is sent. It is the same panel that later holds Claude's replies, so there is one place to read a round from the first note on. Pointing at a row lights its pin on the mock; clicking a row opens that note at its pin. Decision to check: the list is closed by default, because with three short notes the pins are enough; it earns its space when there are many.","file":"mocks/j3-note--list.html"}]},{"id":"j4-wait","title":"4 · Claude works","intent":"Sending freezes this round: the notes are with Claude. The author shouldn't wait, so the way forward is the next state. Decision to check: no progress detail beyond 'Claude is working on 3 notes'.","states":[{"id":"working","title":"Sent, moving on","intent":"The mock dims slightly, the notes lock, and the button becomes Next state. Nothing here needs the author. The sent notes stay as pins; clicking one opens it read-only.","file":"mocks/j4-wait--working.html"}]},{"id":"j5-read","title":"5 · Read what came back","intent":"Claude's work arrives as a new, clean version: V2 has no old marks on it. What the author said and what Claude answered is one short list beside it, shown once, for this round. Past rounds stay with the version they belong to. Needs the build to store a reply per note; today it stores one summary line per job.","states":[{"id":"replies","title":"V2, with Claude's replies","intent":"Each note gets one reply, labelled by what Claude did with it: Answered, Changed, Kept, or Didn't change. Pointing at a reply shows where it applies on the new mock. Closing the list leaves a clean V2; the replies button beside the version chips under the mock (pressed while the list is open) brings it back, so the list can always be reopened.","file":"mocks/j5-read--replies.html"},{"id":"closed","title":"Replies closed","intent":"Closing the list leaves a clean V2, and the way back is the replies button under the mock: the same button that shows pressed while the list is open, so one control opens and closes it (R does the same). It sits with the version chips because the replies belong to that version; it is quiet, not a second primary.","file":"mocks/j5-read--closed.html"},{"id":"reply-back","title":"Replying to Claude","intent":"Disagreeing is a reply on the same note, not a new pin. It becomes the first note of the next round, with its history attached, so Claude reads the whole exchange. The one button becomes Send 1 reply.","file":"mocks/j5-read--reply-back.html"},{"id":"past-version","title":"Looking back at V1","intent":"Clicking a version's chip opens that past version as it was reviewed: its mock with its notes as pins, and the round's list beside it. Clicking a pin (or its row) opens the thread at the pin: the note, Claude's reply, and a reply field, with the note's drawing shown while it is open. This is where old feedback lives, instead of fading on the current mock. The bar above the mock says which version this is, with one way back. Decision to check: the mock is read-only here but a thread is not; a reply written on V1 goes to Claude as the next round, the same as a reply from the list on V2. Approve and the toolbar are removed rather than greyed out.","file":"mocks/j5-read--past-version.html"},{"id":"compare","title":"Before and after","intent":"One control, a slider between V1 and V2, because the question is only 'what moved'. There is no side-by-side mode and no change list; Restore V1 is the single exit other than Done. Decision to check: no Approve, notes or toolbar while comparing, so Done is the only primary button; the V1 and V2 labels sit either side of the handle instead of in the frame's corners, where they would cover the app's logo and avatar.","file":"mocks/j5-read--compare.html"},{"id":"round-two","title":"Round 2: V3 and a no","intent":"The second round looks like the first: a clean V3 and one short list. One reply is a no. When Claude decides against a note it says why on the note and offers two exits, leave it or do it anyway, so a refusal is never mistaken for done. Decision to check: Didn't change is the only reply that asks for an answer, and until it has one Approve stays in place but disabled, with '1 reply needs you' beside it, so the screen has no primary button; neither exit is primary either, because Claude shouldn't steer the answer.","file":"mocks/j5-read--round-two.html"},{"id":"versions-menu","title":"Three versions","intent":"With two rounds behind it the state has three versions, and they are chips under the mock, oldest first, not a menu: an open menu covered the very mock being reviewed, and opening a version should be one click, not two. The chip that is pressed is the version on screen; when a version was made and what it came from is one line on hover, drawn below the chips. Rounds don't pile up on screen; they are one click away and one at a time. Decision to check: the mock assumes the round-2 no has been answered, so Approve is primary again.","file":"mocks/j5-read--versions-menu.html"}]},{"id":"j6-approve","title":"6 · Approve and move on","intent":"Approval is the end of a state's review and the only status that matters on the board. Decision to check: two statuses on the board, 'new from Claude' and 'approved'; everything else is no status.","states":[{"id":"approve","title":"Approve","intent":"With the replies read and nothing left to say, the one button is Approve. It moves straight to the next state, so a review is a run of looks and approvals with notes only where needed. The top bar holds only back, the screen and state, the pager and that one button. Things about this version (its chips, the replies button) sit on the line under the mock, and the confirmation 'Approved · going to Sorting, a row selected · Undo' takes the intent's place there for the moment before the board moves on. Claude being connected is a green dot on Ask Claude in the toolbar; a pill returns to the top bar only when Claude is working or offline.","file":"mocks/j6-approve--approve.html"},{"id":"board-midway","title":"The board, midway","intent":"Approved states get a tick, states with something new from Claude get a dot, the rest are plain. The bar says how far along and where to continue. Decision to check: a state you opened and left without approving has no status of its own; it stays plain and Continue returns to it, because 'seen' is not a decision.","file":"mocks/j6-approve--board-midway.html"}]},{"id":"j7-finish","title":"7 · Wrap up","intent":"When every state is approved the board offers the ending: what was decided, then export. Decisions and Export are not in the top bar before this, because there is nothing to decide or export yet.","states":[{"id":"all-approved","title":"Everything approved","intent":"The review bar fills green and the one button in the top bar becomes the next step: See what was decided. Nothing else changes, and the board stays browsable.","file":"mocks/j7-finish--all-approved.html"},{"id":"decisions","title":"What was decided","intent":"A short list in the author's words: each decision with the round it came from, and open questions Claude thinks a builder would hit. Edit, then Export the spec. It is what spec.md will say.","file":"mocks/j7-finish--decisions.html"}]}]},{"id":"trouble","title":"When it doesn't go to plan","intent":"Jobs fail and Claude isn't always listening; today a failed job shows as a red line in Activity and unsent marks just sit. The calm workspace has no Activity panel, so trouble has to be said where the author is looking, in words, with what happens to their notes.","screens":[{"id":"trouble","title":"Sending and failing","intent":"The author's notes are never lost and never silently stuck. Every problem says what happened, what became of the notes, and the one thing to do. Decision to check: problems appear on the one primary button and a line under the mock, not in a dialog.","states":[{"id":"offline","title":"Sent while Claude is away","intent":"Sending still works when Claude isn't connected: the notes are queued and the screen says so, in a neutral label on the mock (not blue, and the mock is not dimmed, because Claude isn't working yet). The author can keep reviewing: the one button is Next state, and a quiet Take them back under the mock unsends the notes.","file":"mocks/trouble--offline.html"},{"id":"failed","title":"Claude couldn't finish","intent":"A failed job hands the notes back, unsent and editable, with Claude's reason in a sentence under the mock, marked by one small amber dot. Try again is the one button; the mock is unchanged, so there is no half-made version to wonder about. The note Claude's reason names (note 2) gets a thin amber ring so the author knows which one to reword.","file":"mocks/trouble--failed.html"}]}]},{"id":"on-demand","title":"Only when you ask","intent":"Other options, other widths and design-system checks are things an author wants a few times a review, so they get no permanent controls. They sit behind one door: Ask Claude. Progressive disclosure: the capability exists, the interface for it appears only when asked for.","screens":[{"id":"ask","title":"Ask Claude","intent":"One field that takes any request about this state, with a few suggestions that teach what is possible. Decision to check: options, widths and design-system checks have no other entry point, and in the workspace this field replaces the Whole app panel's request box.","states":[{"id":"menu","title":"The Ask menu","intent":"Suggestions are written as things an author would say: show me other options, how does it look at 768, can we build this with the product's design system, why did you design it this way. Typing anything else works too. It opens beside the Ask button in the toolbar.","file":"mocks/ask--menu.html"},{"id":"options","title":"Options come back","intent":"Claude's answer to 'show me other options' is a temporary view: three mocks, a line of trade-off each, pick one or keep the current. Picking makes the next version; the view then goes away. The view's exits, Ask for more and Close, live in the header where Approve normally sits, so leaving is always in the same place and choosing an option is the only primary action on screen. Approve and the toolbar are hidden while it is open: Approve would be ambiguous about which option it approves, and options can't take notes. Both return on Close or after a pick.","file":"mocks/ask--options.html"}]},{"id":"board-wide","title":"Across the whole board","intent":"Whole-app requests, the design direction and finding a screen each had a permanent place in the sidebar. They are rare, so they move behind two keys on the board: Ask Claude for anything that spans screens, and a finder for big boards. Decision to check: nothing about them is visible until asked for.","states":[{"id":"ask","title":"Asking about the whole board","intent":"Pressing / on the board opens the same Ask field as in the workspace, centred over the board. Scope is two choices in plain words, the whole board (17 states) or one flow, with one line saying what Claude will do. The design direction is one editable line that travels with every such request. The only permanent trace is a faint \"/ ask · ⌘K find\" at the right end of the review bar.","file":"mocks/board-wide--ask.html"},{"id":"find","title":"Finding a screen","intent":"Past boards reached 61 states. ⌘K opens a finder that lists screens and states as you type, grouped by flow, the matching letters heavier, matching on intent text too. Status is only the green tick or the blue dot, with the sidebar's counts. Enter goes straight to the one you pick. It replaces the always-visible filter box.","file":"mocks/board-wide--find.html"}]}]}]},"devices":{"default":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"states":{"j1-open/fresh":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"j2-look/clean":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"j2-look/more":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"j3-note/writing":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"j3-note/ready":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"j3-note/reopen":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"j3-note/list":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"j4-wait/working":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"j5-read/replies":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"j5-read/closed":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"j5-read/reply-back":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"j5-read/past-version":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"j5-read/compare":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"j5-read/round-two":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"j5-read/versions-menu":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"j6-approve/approve":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"j6-approve/board-midway":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"j7-finish/all-approved":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"j7-finish/decisions":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"trouble/offline":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"trouble/failed":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"ask/menu":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"ask/options":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"board-wide/ask":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"},"board-wide/find":{"name":"desktop","label":"Desktop","width":1440,"height":900,"kind":"browser"}}},"notes":{"general":"","app":{"note":""},"screens":{"j5-read":{"note":"","states":{"replies":{"note":"","marks":[{"id":"m_pjse13","n":1,"shape":"pin","x":1404.6,"y":98.9,"w":0,"h":0,"points":[],"text":"There needs to be a way to open this side panel when it's closed.","target":{"selector":"div.shell > section.calm.with-round > aside.round > div.round-head > button.icon-btn","text":"","rect":[1398,72,30,30]},"status":"done","job":"j_kerhfsty1","createdAt":"2026-12-03T17:53:47.184Z"}]}}},"j6-approve":{"note":"","states":{"approve":{"note":"","marks":[{"id":"m_2j68sm","n":1,"shape":"box","x":19.9,"y":14.3,"w":1412,"h":49.5,"points":[],"text":"The header is starting to get a litte crowded. THink about what actually needs to be here and what can either go away or be moved elsewhere.","target":{"selector":"header.top","text":"Getting paid faster / Invoices · A busy month 1 of 3 V2 3 replies Approved · going to Sorting, a row selected Undo Claud","rect":[0,0,1440,56]},"status":"done","job":"j_picjt1ivp","createdAt":"2026-12-03T19:16:20.697Z"}]}}}},"asks":[]},"jobs":[{"id":"j_kerhfsty1","kind":"marks","scope":"screen","screen":"j5-read","flow":null,"status":"done","createdAt":"2026-12-03T17:55:17.400Z","startedAt":"2026-12-03T17:55:30.802Z","doneAt":"2026-12-03T17:56:36.996Z","summary":"Added a \"3 replies\" button beside the version menu that opens and closes the replies panel (pressed while open), plus a new \"Replies closed\" state showing the clean V2 with that button as the way back in.","error":"","files":[],"marks":[{"state":"replies","id":"m_pjse13","n":1,"shape":"pin","x":1404.6,"y":98.9,"w":0,"h":0,"points":[],"text":"There needs to be a way to open this side panel when it's closed.","target":{"selector":"div.shell > section.calm.with-round > aside.round > div.round-head > button.icon-btn","text":"","rect":[1398,72,30,30]},"status":"sent","job":"j_kerhfsty1","createdAt":"2026-12-03T17:53:47.184Z"}],"asks":[],"offeredAt":"2026-12-03T17:55:17.407Z","history":"history/2026-12-03T17-55-30-799Z-j_kerhfsty1"},{"id":"j_picjt1ivp","kind":"marks","scope":"screen","screen":"j6-approve","flow":null,"status":"done","createdAt":"2026-12-03T19:18:15.253Z","startedAt":"2026-12-03T19:18:26.130Z","doneAt":"2026-12-03T19:20:42.044Z","summary":"Approve state: the top bar is now just back, \"Invoices · A busy month\", the pager and Approve. The version menu and \"3 replies\" moved under the mock, the Approved/Undo confirmation sits beside them, and \"Claude connected\" became a green dot on Ask Claude in the dock. The other workspace states are getting the same header next.","error":"","files":[],"marks":[{"state":"approve","id":"m_2j68sm","n":1,"shape":"box","x":19.9,"y":14.3,"w":1412,"h":49.5,"points":[],"text":"The header is starting to get a litte crowded. THink about what actually needs to be here and what can either go away or be moved elsewhere.","target":{"selector":"header.top","text":"Getting paid faster / Invoices · A busy month 1 of 3 V2 3 replies Approved · going to Sorting, a row selected Undo Claud","rect":[0,0,1440,56]},"status":"sent","job":"j_picjt1ivp","createdAt":"2026-12-03T19:16:20.697Z"}],"asks":[],"offeredAt":"2026-12-03T19:18:15.269Z","history":"history/2026-12-03T19-18-26-128Z-j_picjt1ivp"}]}</script>
+  <script src="ui/board.js"></script>
+</body>
+</html>

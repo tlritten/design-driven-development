@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- 5 · Read what came back · Before and after.
+     One control: a slider between V1 (left) and V2 (right) in a single frame. No round panel, no notes,
+     no dock, no Approve. Story: CAST.md. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>5 · Read what came back · Before and after</title>
+<link rel="stylesheet" href="../theme.css">
+<style>
+  /* Only what this state adds to theme.css. --at is where the handle sits. */
+  .cmp { --at: 55%; }
+  .calm-stage { padding-bottom: 18px; }   /* no dock here */
+  .viewing-bar { max-width: 1116px; }
+  .cmp .v2 { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--at)); }
+  .cmp .divider { position: absolute; z-index: 4; top: var(--ch); bottom: 0; left: var(--at); width: 2px; margin-left: -1px; background: var(--text); }
+  .cmp .grab { position: absolute; top: 50%; left: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 1.5px var(--text), var(--pop-shadow); display: grid; place-items: center; color: var(--text); cursor: ew-resize; }
+  .cmp .grab svg { width: 18px; height: 18px; stroke-width: 1.8; }
+  .cmp .vlabel { position: absolute; z-index: 4; top: calc(var(--ch) + 12px); padding: 2px 8px; border-radius: 7px; background: var(--text); color: var(--surface); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cmp .vlabel.l { right: calc(100% - var(--at) + 12px); }
+  .cmp .vlabel.r { left: calc(var(--at) + 12px); }
+</style>
+</head>
+<body class="mock">
+
+<header class="top">
+  <div class="top-left">
+    <button class="icon-btn back" type="button" title="Back to the board, Getting paid faster (Esc)"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+    <div class="crumbs"><span class="crumb-rest">Invoices ·</span><span class="project-name">A busy month</span></div>
+    <span class="pager"><button type="button"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><span>1 of 3</span><button type="button"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button></span>
+  </div>
+  <div class="top-right">
+    <!-- No Approve while comparing: the one primary button on screen is Done. -->
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side"></nav>
+
+  <section class="calm">
+    <div class="calm-stage">
+      <div class="viewing-bar">
+        <span>Comparing <b>V1</b> and <b>V2</b><span class="muted"> · drag the handle</span></span>
+        <span class="grow"></span>
+        <button class="btn small ghost" type="button">Restore V1</button>
+        <button class="btn small primary" type="button">Done<span class="kbd">Esc</span></button>
+      </div>
+      <div class="stage-frame">
+        <div class="frame shot k-browser cmp" style="--z:0.775">
+          <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="addr"><span class="addr-text">A busy month · V1 | V2</span></span></div>
+          <!-- Two stacked pictures; V2 is clipped to the right of the handle. No notes are drawn in compare. -->
+          <div class="screenbox">
+            <img src="../assets/inv-busy.png" alt="V1: an overdue banner above the invoice table">
+            <img class="v2" src="../assets/inv-rows.png" alt="V2: the two overdue invoices grouped at the top, each with a Remind button">
+          </div>
+          <span class="vlabel l">V1 · 10:38</span>
+          <span class="vlabel r">V2 · 10:52</span>
+          <div class="divider"><span class="grab" role="slider" aria-label="Drag to compare V1 and V2" aria-valuenow="55"><svg viewBox="0 0 16 16"><path d="M6 4.5 2.5 8 6 11.5M10 4.5 13.5 8 10 11.5"/></svg></span></div>
+        </div>
+        <div class="under">
+          <p class="calm-intent">Claude: grouped the 2 overdue invoices on top, with Remind on each, and removed the banner.</p>
+          <div class="under-tools">
+            <div class="vers" role="group" aria-label="Versions"><button type="button" title="10:38 · Claude wrote the board">V1</button><button type="button" title="10:52 · from your 3 notes" aria-pressed="true">V2</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+</body>
+</html>

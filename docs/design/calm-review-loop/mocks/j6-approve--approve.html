@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- 6 · Approve and move on · Approve (10:56).
+     Skeleton: j2-look--clean.html. V2, clean: the replies list has been closed, there are no notes.
+     Approve has just been clicked (shown pressed).
+     The slim top bar (pattern for every workspace state): back · screen · state · pager …… the one button.
+     Everything about this version sits on the line under the mock: on the left the intent (or, for the
+     moment after Approve, the confirmation with Undo); on the right the version chips and the replies toggle.
+     Claude's status is a dot on the Ask Claude button in the toolbar at the left; a pill returns to the top bar only when Claude is
+     working or offline. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>6 · Approve and move on · Approve</title>
+<link rel="stylesheet" href="../theme.css">
+<style>
+  /* Only what this state adds to theme.css. */
+  .btn.primary.pressed { opacity: 0.72; transform: scale(0.97); }
+</style>
+</head>
+<body class="mock">
+
+<header class="top">
+  <div class="top-left">
+    <button class="icon-btn back" type="button" title="Back to the board, Getting paid faster (Esc)"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+    <div class="crumbs"><span class="crumb-rest">Invoices ·</span><span class="project-name">A busy month</span></div>
+    <span class="pager"><button type="button" title="Previous state (←)"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><span>1 of 3</span><button type="button" title="Next state (→)"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button></span>
+  </div>
+  <div class="top-right">
+    <button class="btn primary pressed" type="button">Approve<span class="kbd">A</span></button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side"></nav>
+
+  <section class="calm">
+    <div class="calm-stage has-side">
+      <div class="stage-frame">
+        <div class="frame shot k-browser" style="--z:0.83">
+          <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="addr"><span class="addr-text">A busy month · V2</span></span></div>
+          <div class="screenbox"><img src="../assets/inv-rows.png" alt="Ledgerly · Invoices: the two overdue invoices grouped at the top, each with a Remind button"></div>
+          <!-- V2 is clean: no notes were written on it -->
+        </div>
+        <div class="under">
+          <p class="calm-intent approved" role="status"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg><span><b>Approved</b> · going to Sorting, a row selected</span><button class="undo" type="button">Undo</button></p>
+          <div class="under-tools">
+            <div class="vers" role="group" aria-label="Versions"><button type="button" title="10:38 · Claude wrote the board">V1</button><button type="button" title="10:52 · from your 3 notes" aria-pressed="true">V2</button></div>
+            <button class="vmenu replies-toggle" type="button" aria-pressed="false" title="Show Claude's replies (R)"><svg viewBox="0 0 16 16"><path d="M6.5 4 3 7.5 6.5 11M3 7.5h6a4 4 0 0 1 4 4v.5"/></svg>3 replies</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dock vert" role="toolbar" aria-label="Tools">
+        <span class="dock-grip" title="Invoices · A busy month · drag to move, double-click to dock"></span>
+        <button type="button" title="Pin a note (N)"><svg viewBox="0 0 16 16"><path d="M8 14.5s4.5-4.2 4.5-7.6a4.5 4.5 0 0 0-9 0c0 3.4 4.5 7.6 4.5 7.6z"/><circle cx="8" cy="6.9" r="1.5"/></svg></button>
+        <button type="button" title="Draw: box, ellipse, arrow, pen (D)"><svg viewBox="0 0 16 16"><path d="M2.5 12.5c2-3 3.2-.2 5-2.5s1.3-5 3.5-6.5 3 .5 2.5 1.5"/></svg></button>
+        <span class="dock-sep"></span>
+        <button class="ask" type="button" title="Ask Claude anything about this state (/) · Claude is connected"><svg viewBox="0 0 16 16"><path d="M3 3h10v7.5H8.5L5.5 13v-2.5H3z"/></svg><i class="claude-dot"></i></button>
+      </div>
+    </div>
+  </section>
+</div>
+
+</body>
+</html>

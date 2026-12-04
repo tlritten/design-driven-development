@@ -1,0 +1,91 @@
+<!doctype html>
+<!-- 5 · Read what came back · Round 2: V3 and a no.
+     Same skeleton as j5-read--replies.html, one round later: a clean V3 with the round's two replies beside it.
+     Reply 2 is a no (Didn't change): the one amber thing on screen, with two exits, neither primary.
+     While it is unanswered Approve is disabled and the line under the mock says why ("1 reply needs you"). Story: CAST.md, "Added states". -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>5 · Read what came back · Round 2: V3 and a no</title>
+<link rel="stylesheet" href="../theme.css">
+<style>
+  /* Only what this state adds to theme.css. */
+  .round .rcard-you { display: block; }                 /* two cards only, so each note is shown whole */
+</style>
+</head>
+<body class="mock">
+
+<header class="top">
+  <div class="top-left">
+    <button class="icon-btn back" type="button" title="Back to the board, Getting paid faster (Esc)"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+    <div class="crumbs"><span class="crumb-rest">Invoices ·</span><span class="project-name">A busy month</span></div>
+    <span class="pager"><button type="button"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><span>1 of 3</span><button type="button"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button></span>
+  </div>
+  <div class="top-right">
+    <!-- One reply still needs an answer, so Approve waits: disabled; the reason is on the line under the mock. No primary button until then. -->
+    <button class="btn" type="button" disabled title="Answer reply 2 first: OK, leave it or Do it anyway">Approve<span class="kbd">A</span></button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side"></nav>
+
+  <section class="calm with-round">
+    <div class="calm-stage has-side">
+      <div class="stage-frame">
+        <div class="frame shot k-browser" style="--z:0.69">
+          <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="addr"><span class="addr-text">A busy month · V3</span></span></div>
+          <div class="screenbox"><img src="../assets/inv-group.png" alt="Ledgerly · Invoices: the two overdue invoices grouped at the top, with one Remind both button on the group row"></div>
+          <!-- V3 is clean: round 2's notes belong to V2. The dashed outline is only "where reply 1 applies" (the Overdue group row with Remind both), shown while its card is pointed at. -->
+          <svg class="marks-svg" viewBox="0 0 1440 900" aria-hidden="true">
+            <rect class="where" x="276" y="335" width="1128" height="38" rx="8"/>
+          </svg>
+        </div>
+        <div class="under">
+          <p class="calm-intent" role="status">1 reply needs you</p>
+          <div class="under-tools">
+            <div class="vers" role="group" aria-label="Versions"><button type="button" title="10:38 · Claude wrote the board">V1</button><button type="button" title="10:52 · from your 3 notes">V2</button><button type="button" title="10:59 · from 2 notes" aria-pressed="true">V3<i class="new-dot" title="New: not looked at yet"></i></button></div>
+            <button class="vmenu replies-toggle" type="button" aria-pressed="true" title="Hide Claude's replies (R)"><svg viewBox="0 0 16 16"><path d="M6.5 4 3 7.5 6.5 11M3 7.5h6a4 4 0 0 1 4 4v.5"/></svg>2 replies</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dock vert" role="toolbar" aria-label="Tools">
+        <span class="dock-grip" title="Invoices · A busy month · drag to move, double-click to dock"></span>
+        <button type="button" title="Pin a note (N)"><svg viewBox="0 0 16 16"><path d="M8 14.5s4.5-4.2 4.5-7.6a4.5 4.5 0 0 0-9 0c0 3.4 4.5 7.6 4.5 7.6z"/><circle cx="8" cy="6.9" r="1.5"/></svg></button>
+        <button type="button" title="Draw: box, ellipse, arrow, pen (D)"><svg viewBox="0 0 16 16"><path d="M2.5 12.5c2-3 3.2-.2 5-2.5s1.3-5 3.5-6.5 3 .5 2.5 1.5"/></svg></button>
+        <span class="dock-sep"></span>
+        <button class="ask" type="button" title="Ask Claude anything about this state (/) · Claude is connected"><svg viewBox="0 0 16 16"><path d="M3 3h10v7.5H8.5L5.5 13v-2.5H3z"/></svg><i class="claude-dot"></i></button>
+      </div>
+    </div>
+
+    <aside class="round" aria-label="Claude's replies to round 2">
+      <div class="round-head">
+        <div>
+          <p class="round-title">Claude replied to your 2 notes</p>
+          <p class="round-sub">10:59 · made V3 · took 1 min 12 s</p>
+        </div>
+        <button class="icon-btn" type="button" title="Close (Esc). Reopen with the 2 replies button under the mock."><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      </div>
+      <div class="round-body">
+        <div class="rcard hot">
+          <div class="rcard-top"><span class="n">1</span><span class="outcome">Changed</span><span class="grow"></span><span class="muted small">shown on the mock</span></div>
+          <p class="rcard-you">Not quite. Keep the grouping, but one Remind for the whole group, not a button per row.</p>
+          <p class="rcard-claude">One Remind both on the group row; the per-row buttons are gone.</p>
+          <div class="rcard-actions"><button class="btn small" type="button">Reply</button><button class="btn small ghost" type="button">See V2</button></div>
+        </div>
+        <div class="rcard">
+          <div class="rcard-top"><span class="n">2</span><span class="outcome no">Didn't change</span><span class="grow"></span></div>
+          <p class="rcard-you">Drop the count on Drafts, it's noise.</p>
+          <p class="rcard-claude">The count is how Léa knows she has unsent work without opening the tab, and dropping it only on Drafts would make the tabs disagree with All 31 and Overdue 2.</p>
+          <div class="rcard-actions"><button class="btn small" type="button">OK, leave it</button><button class="btn small" type="button">Do it anyway</button></div>
+        </div>
+      </div>
+      <div class="round-foot">Your notes and these replies stay with V2. Open them any time from the V2 chip under the mock.</div>
+    </aside>
+  </section>
+</div>
+
+</body>
+</html>

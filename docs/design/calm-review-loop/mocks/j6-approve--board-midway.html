@@ -1,0 +1,197 @@
+<!doctype html>
+<!-- 6 · Approve and move on · The board, midway. 11:02: 9 of 17 approved (Get paid 5/7, Every day 4/5, First week 0/5);
+     2 have something new from Claude (Invoices · A busy month, now V2; Overview · On a phone). A frame carries a green
+     tick, a blue dot + "New from Claude", or nothing. Continue goes to the first state with something new. Cast: ../CAST.md. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>6 · Approve and move on · The board, midway</title>
+<link rel="stylesheet" href="../theme.css">
+<style>
+  /* Board-view additions for the calm board, shared by j1-open--fresh, j6-approve--board-midway,
+     j7-finish--all-approved and j7-finish--decisions. Only what theme.css lacks, on its variables. */
+  body.mock .board { height: 844px; }                      /* one moment of a board that runs off below */
+  .top .next { font-size: 12.5px; color: var(--muted); margin-right: 4px; white-space: nowrap; }
+
+  /* review bar: one line, a thin track in two colours (green done, grey not) */
+  .review { width: 1108px; margin: 0 0 26px; padding: 0 4px; display: flex; align-items: center; gap: 18px; }
+  .rv-text { margin: 0; flex: none; font-size: 14.5px; font-weight: 650; letter-spacing: -0.01em; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+  .rv-text .rest { font-weight: 450; color: var(--muted); letter-spacing: 0; }
+  .rv-text svg { width: 14px; height: 14px; stroke-width: 2.2; }
+  .rv-track { flex: 1; height: 4px; border-radius: 2px; background: var(--line-strong); overflow: hidden; }
+  .rv-track i { display: block; height: 100%; border-radius: 2px; background: var(--done); }
+
+  /* a frame's one status, beside its caption title: a green tick, or a blue dot + "New from Claude" */
+  .state { width: calc(1440px * var(--z)); }
+  .caption-title { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .caption-title svg { width: 13px; height: 13px; stroke-width: 2.2; flex: none; }
+  .caption-title .new { display: inline-flex; align-items: center; gap: 5px; margin-left: 4px; font-size: 12px; font-weight: 550; color: var(--sent); }
+
+  /* sidebar: a plain count per flow and screen; a green tick when all are approved; a blue dot when something is new */
+  .s-states.done, .s-count.done { color: var(--done); display: inline-flex; align-items: center; gap: 3px; }
+  .s-states svg, .s-count svg { width: 11px; height: 11px; stroke-width: 2.2; }
+
+  /* What was decided: a calm centred page in place of the board */
+  .decided { min-height: 844px; padding: 56px 0 40px; background: var(--canvas); }
+  .decided-col { width: 720px; margin: 0 auto; }
+  .decided h1 { margin: 0; font-size: 26px; font-weight: 680; letter-spacing: -0.02em; }
+  .decided .lede { margin: 6px 0 0; font-size: 14.5px; color: var(--muted); }
+  .decided h2 { margin: 34px 0 10px; font-size: 13px; font-weight: 650; display: flex; align-items: baseline; gap: 8px; }
+  .decided h2 .n { color: var(--faint); font-weight: 550; }
+  .decided h2 .by { margin-left: 4px; font-weight: 450; color: var(--muted); }
+  .d-list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+  .d-row { display: flex; align-items: flex-start; gap: 12px; padding: 14px 12px 14px 18px; }
+  .d-row + .d-row { border-top: 1px solid var(--line); }
+  .d-main { flex: 1; min-width: 0; }
+  .d-text { margin: 0; font-size: 15px; line-height: 1.4; }
+  .d-src { margin: 3px 0 0; font-size: 12.5px; color: var(--faint); }
+  .d-field { display: block; width: 100%; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--sent); box-shadow: 0 0 0 3px var(--sent-soft); background: var(--surface); font-size: 15px; outline: none; }
+  .d-hint { margin: 7px 0 0; font-size: 12px; color: var(--faint); }
+  .d-open .new-dot { margin-top: 7px; }
+  .d-actions { display: flex; gap: 6px; margin-top: 9px; }
+  .decided-foot { margin: 22px 4px 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 12.5px; color: var(--muted); }
+  .decided-foot code { font: 500 12px var(--mono); color: var(--text); }
+  .decided-foot a { color: var(--muted); display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
+  .decided-foot a svg { width: 12px; height: 12px; stroke-width: 2; }
+  .rv-keys { flex: none; font-size: 12px; color: var(--faint); white-space: nowrap; }
+  .rv-keys .kbd { font: inherit; background: transparent; color: var(--faint); padding: 0; }
+  /* plugin 0.5.0 board: a flow's screens stack one under another, each a full-width card; flow titles are large */
+  .flow-head { max-width: 780px; margin-bottom: 20px; }
+  .flow-title { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+  .flow-intent { margin-top: 6px; font-size: 17px; line-height: 1.45; }
+  .screens { flex-direction: column; align-items: stretch; }
+  .screen { width: auto; }
+</style>
+</head>
+<body class="mock side-open">
+
+<header class="top">
+  <div class="top-left">
+    <button class="icon-btn" type="button" title="Show or hide flows and screens ([)" aria-expanded="true"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6 3v10"/></svg></button>
+    <div class="crumbs"><span class="project-name">Getting paid faster</span></div>
+  </div>
+  <div class="top-right">
+    <span class="pill" data-state="connected"><span class="dot"></span><span class="pill-text">Claude connected</span></span>
+    <span class="next">Next: Invoices · A busy month</span>
+    <button class="btn primary" type="button" title="Continue the review at Invoices · A busy month">Continue<span class="kbd">R</span></button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side" aria-label="Flows and screens">
+    <div class="side-head">
+      <p class="side-project">Getting paid faster</p>
+      <p class="side-goal">Help small studios see what they are owed and chase it without awkward emails.</p>
+    </div>
+    <div class="side-tree">
+      <div class="s-flow">
+        <div class="s-flow-row"><button class="s-caret" type="button" aria-expanded="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg></button><button class="s-flow-btn" type="button"><span class="s-flow-title">Get paid</span><span class="s-count" title="5 of 7 states approved">5/7</span></button></div>
+        <ul class="s-screens">
+          <li><button class="s-screen" type="button"><span class="s-title">Invoices</span><i class="new-dot" title="Something new from Claude"></i><span class="s-states" title="1 of 3 states approved">1/3</span></button></li>
+          <li><button class="s-screen" type="button"><span class="s-title">New invoice</span><span class="s-states done" title="All 2 states approved"><svg viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7"/></svg>2/2</span></button></li>
+          <li><button class="s-screen" type="button"><span class="s-title">Clients</span><span class="s-states done" title="All 2 states approved"><svg viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7"/></svg>2/2</span></button></li>
+        </ul>
+      </div>
+      <div class="s-flow">
+        <div class="s-flow-row"><button class="s-caret" type="button" aria-expanded="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg></button><button class="s-flow-btn" type="button"><span class="s-flow-title">Every day</span><span class="s-count" title="4 of 5 states approved">4/5</span></button></div>
+        <ul class="s-screens">
+          <li><button class="s-screen" type="button"><span class="s-title">Overview</span><i class="new-dot" title="Something new from Claude"></i><span class="s-states" title="2 of 3 states approved">2/3</span></button></li>
+          <li><button class="s-screen" type="button"><span class="s-title">Reminder settings</span><span class="s-states done" title="All 2 states approved"><svg viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7"/></svg>2/2</span></button></li>
+        </ul>
+      </div>
+      <div class="s-flow">
+        <div class="s-flow-row"><button class="s-caret" type="button" aria-expanded="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg></button><button class="s-flow-btn" type="button"><span class="s-flow-title">First week</span><span class="s-count" title="0 of 5 states approved">0/5</span></button></div>
+        <ul class="s-screens">
+          <li><button class="s-screen" type="button"><span class="s-title">Import invoices</span><span class="s-states" title="0 of 3 states approved">0/3</span></button></li>
+          <li><button class="s-screen" type="button"><span class="s-title">Connect the bank</span><span class="s-states" title="0 of 2 states approved">0/2</span></button></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main class="board">
+    <div class="board-inner">
+      <section class="review" aria-label="Review progress">
+        <p class="rv-text">9 of 17 approved<span class="rest">· 2 have something new from Claude</span></p>
+        <div class="rv-track" role="img" aria-label="9 of 17 states approved"><i style="width:52.94%"></i></div>
+        <p class="rv-keys" title="Ask Claude about the whole board (/) · Find a screen (⌘K)"><span class="kbd">/</span> ask · <span class="kbd">⌘K</span> find</p>
+      </section>
+      <section class="flow">
+        <div class="flow-head"><div class="flow-title-row"><h2 class="flow-title">Get paid</h2></div><p class="flow-intent">From an invoice to the money: send it, see what is owed, chase it without writing the email yourself.</p></div>
+        <div class="screens">
+        <div class="screen">
+          <div class="screen-head"><h3 class="screen-title">Invoices</h3><p class="screen-intent">Every invoice in one table, overdue ones first, so the morning check takes ten seconds.</p></div>
+          <div class="states">
+            <div class="state" style="--z:0.236">
+              <div class="frame shot k-browser">
+                <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="addr"><span class="addr-text">A busy month</span></span></div>
+                <div class="screenbox"><img src="../assets/inv-rows.png" alt="Ledgerly · Invoices: A busy month"></div>
+              </div>
+              <div class="caption">
+                <p class="caption-title">A busy month<span class="new"><i class="new-dot"></i>New from Claude</span></p>
+                <p class="caption-intent">Overdue invoices are grouped on top of the table, each with its own Remind button.</p>
+              </div>
+            </div>
+            <div class="state" style="--z:0.236">
+              <div class="frame shot k-browser">
+                <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="addr"><span class="addr-text">Sorting, a row selected</span></span></div>
+                <div class="screenbox"><img src="../assets/inv-sorting.png" alt="Ledgerly · Invoices: Sorting, a row selected"></div>
+              </div>
+              <div class="caption">
+                <p class="caption-title">Sorting, a row selected</p>
+                <p class="caption-intent">The sort menu opens in place; selecting a row shows bulk actions in the table foot.</p>
+              </div>
+            </div>
+            <div class="state" style="--z:0.236">
+              <div class="frame shot k-browser">
+                <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="addr"><span class="addr-text">First visit</span></span></div>
+                <div class="screenbox"><img src="../assets/inv-first.png" alt="Ledgerly · Invoices: First visit"></div>
+              </div>
+              <div class="caption">
+                <p class="caption-title">First visit<svg class="ok-tick" viewBox="0 0 16 16"><title>Approved</title><path d="m3.5 8.5 3 3 6-7"/></svg></p>
+                <p class="caption-intent">Nothing sent yet: lead with what to do first and offer an import.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="screen">
+          <div class="screen-head"><h3 class="screen-title">New invoice</h3><p class="screen-intent">One short form: who, what, how much, due when. Send it without leaving the page.</p></div>
+          <div class="states">
+            <div class="state" style="--z:0.236">
+              <div class="frame shot k-browser">
+                <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="addr"><span class="addr-text">Filled in</span></span></div>
+                <div class="screenbox"><img src="../assets/new-invoice.png" alt="Ledgerly · New invoice: Filled in"></div>
+              </div>
+              <div class="caption">
+                <p class="caption-title">Filled in<svg class="ok-tick" viewBox="0 0 16 16"><title>Approved</title><path d="m3.5 8.5 3 3 6-7"/></svg></p>
+                <p class="caption-intent">Everything needed to send, with the total worked out as you type.</p>
+              </div>
+            </div>
+            <div class="state" style="--z:0.236">
+              <div class="frame shot k-browser">
+                <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="addr"><span class="addr-text">Amount missing</span></span></div>
+                <div class="screenbox"><img src="../assets/new-invoice.png" alt="Ledgerly · New invoice: Amount missing"></div>
+              </div>
+              <div class="caption">
+                <p class="caption-title">Amount missing<svg class="ok-tick" viewBox="0 0 16 16"><title>Approved</title><path d="m3.5 8.5 3 3 6-7"/></svg></p>
+                <p class="caption-intent">Send stays off and the amount field says what is missing.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="zoom" role="group" aria-label="Zoom" style="right:18px; top:838px">
+  <button class="icon-btn" type="button" title="Zoom out (−)"><svg viewBox="0 0 16 16"><path d="M3.5 8h9"/></svg></button>
+  <input type="range" min="0.2" max="1" step="0.05" value="0.25" aria-label="Zoom">
+  <button class="icon-btn" type="button" title="Zoom in (+)"><svg viewBox="0 0 16 16"><path d="M3.5 8h9M8 3.5v9"/></svg></button>
+  <span class="zoom-val">24%</span>
+</div>
+
+</body>
+</html>

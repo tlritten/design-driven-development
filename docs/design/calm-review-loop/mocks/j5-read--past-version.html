@@ -1,0 +1,117 @@
+<!doctype html>
+<!-- 5 · Read what came back · Looking back at V1.
+     A past version, read-only: V1 with its three notes drawn on it, the round's notes and replies beside it,
+     the V1 chip pressed under the mock. The bar above the mock is the one place that says it is read-only. No Approve and no dock. Story: CAST.md. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>5 · Read what came back · Looking back at V1</title>
+<link rel="stylesheet" href="../theme.css">
+<style>
+  /* Only what this state adds to theme.css. */
+  .viewing-bar { max-width: 994px; }
+  .calm-stage { padding-bottom: 18px; }   /* no dock here, so the line under the mock fits in 900 */
+  .round.past .rcard-you { display: block; }                                         /* a past round shows the whole note */
+</style>
+</head>
+<body class="mock">
+
+<header class="top">
+  <div class="top-left">
+    <button class="icon-btn back" type="button" title="Back to the board, Getting paid faster (Esc)"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+    <div class="crumbs"><span class="crumb-rest">Invoices ·</span><span class="project-name">A busy month</span></div>
+    <span class="pager"><button type="button"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><span>1 of 3</span><button type="button"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button></span>
+  </div>
+  <div class="top-right">
+    <!-- No Approve here: a past version can't be approved. The only primary button on screen is Back to V2. -->
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side"></nav>
+
+  <section class="calm with-round">
+    <div class="calm-stage">
+      <div class="viewing-bar">
+        <span>You're looking at <b>V1</b><span class="muted"> · reviewed 10:44–10:48 · the mock is read-only</span></span>
+        <span class="grow"></span>
+        <button class="btn small ghost" type="button">Compare with V2</button>
+        <button class="btn small primary" type="button">Back to V2</button>
+      </div>
+      <div class="stage-frame">
+        <div class="frame shot k-browser" style="--z:0.69">
+          <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="addr"><span class="addr-text">A busy month · V1</span></span></div>
+          <div class="screenbox"><img src="../assets/inv-busy.png" alt="Ledgerly · Invoices, V1: an overdue banner above a table of nine invoices"></div>
+          <!-- V1 as it was reviewed: its three notes are pins. Note 2 was clicked, so its drawing shows and its thread is open beside it. -->
+          <svg class="marks-svg" viewBox="0 0 1440 900" aria-hidden="true">
+            <g class="mk">
+              <ellipse class="shape area" cx="840" cy="198" rx="592" ry="36"/>
+              <circle class="num" cx="262" cy="172" r="17"/><text class="num-t" x="262" y="173">1</text>
+            </g>
+            <g class="mk open hot">
+              <path class="shape" d="M1196 336 L1100 404"/><path class="shape" d="M1130 402 L1100 404 L1110 376"/>
+              <circle class="ring" cx="1206" cy="328" r="24"/><circle class="num" cx="1206" cy="328" r="17"/><text class="num-t" x="1206" y="329">2</text>
+            </g>
+            <g class="mk">
+              <path class="shape" d="M1310 404 C1318 470 1304 540 1312 610 S1306 720 1311 784"/>
+              <circle class="num" cx="1326" cy="394" r="17"/><text class="num-t" x="1326" y="395">3</text>
+            </g>
+          </svg>
+        </div>
+        <!-- note 2's thread, opened by clicking its pin: above and left of the pin, away from the arrow and the badge it points at -->
+        <div class="mpop thread up tail-r" style="left:448px; top:272px">
+          <div class="mpop-head">
+            <span class="n">2</span>
+            <span class="pager"><button type="button" title="Previous note (←)"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><span>2 of 3</span><button type="button" title="Next note (→)"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button></span>
+            <span class="outcome">Changed</span>
+            <span class="grow"></span>
+            <button class="icon-btn small" type="button" title="Close (Esc)"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+          </div>
+          <div class="mpop-body">
+            <p class="msg"><b>You · 10:46</b>Put Remind on the overdue rows themselves, next to the invoice.</p>
+            <p class="msg claude"><b>Claude · 10:52</b>Grouped the 2 overdue invoices at the top under “Overdue · 2 · €2,100.50”, each with a Remind button.</p>
+            <div class="reply" role="textbox" aria-label="Reply to Claude">Reply…</div>
+          </div>
+        </div>
+        <div class="under">
+          <p class="calm-intent">Overdue invoices get a banner with one action.</p><!-- V1's own intent; the bar above the mock is the one place that says this is a past version -->
+          <div class="under-tools">
+            <div class="vers" role="group" aria-label="Versions"><button type="button" title="10:38 · Claude wrote the board" aria-pressed="true">V1</button><button type="button" title="10:52 · from your 3 notes">V2</button></div>
+          </div>
+        </div>
+      </div>
+      <!-- No dock: a past version is read-only, so there is nothing to note or draw with. -->
+    </div>
+
+    <aside class="round past" aria-label="Round 1: your notes on V1 and Claude's replies">
+      <div class="round-head">
+        <div>
+          <p class="round-title">Round 1 · V1</p>
+          <p class="round-sub">Your 3 notes, 10:44–10:48 · Claude replied 10:52</p>
+        </div>
+      </div>
+      <div class="round-body">
+        <div class="rcard">
+          <div class="rcard-top"><span class="n">1</span><span class="outcome">Answered</span><span class="grow"></span></div>
+          <p class="rcard-you">This is redundant with the Overdue tab right under it. What is the best design call here and why?</p>
+          <p class="rcard-claude">They say the same thing twice, so keep one. A banner above everything is the first thing people learn to ignore; the action belongs next to the invoice. I removed the banner as part of note 2.</p>
+        </div>
+        <div class="rcard hot">
+          <div class="rcard-top"><span class="n">2</span><span class="outcome">Changed</span><span class="grow"></span></div>
+          <p class="rcard-you">Put Remind on the overdue rows themselves, next to the invoice.</p>
+          <p class="rcard-claude">Grouped the 2 overdue invoices at the top under “Overdue · 2 · €2,100.50”, each with a Remind button.</p>
+        </div>
+        <div class="rcard">
+          <div class="rcard-top"><span class="n">3</span><span class="outcome">Kept</span><span class="grow"></span></div>
+          <p class="rcard-you">I like the right-aligned amounts. Easy to scan down the column.</p>
+          <p class="rcard-claude">Noted. Amounts are still right-aligned in V2, and I'll keep them that way.</p>
+        </div>
+      </div>
+      <div class="round-foot">Click a note here or its pin on the mock to open it. A reply goes to Claude as the next round.</div>
+    </aside>
+  </section>
+</div>
+
+</body>
+</html>

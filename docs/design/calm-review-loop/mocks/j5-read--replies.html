@@ -1,0 +1,92 @@
+<!doctype html>
+<!-- 5 · Read what came back · V2, with Claude's replies.
+     SECOND MODEL for the calm workspace: a new, clean version (no old notes drawn on it) with the round's
+     replies beside it (.calm.with-round + aside.round). First model: j2-look--clean.html. Story: CAST.md. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>5 · Read what came back · V2, with Claude's replies</title>
+<link rel="stylesheet" href="../theme.css">
+<style>
+  /* Only what this state adds to theme.css. */
+</style>
+</head>
+<body class="mock">
+
+<header class="top">
+  <div class="top-left">
+    <button class="icon-btn back" type="button" title="Back to the board, Getting paid faster (Esc)"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+    <div class="crumbs"><span class="crumb-rest">Invoices ·</span><span class="project-name">A busy month</span></div>
+    <span class="pager"><button type="button"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><span>1 of 3</span><button type="button"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button></span>
+  </div>
+  <div class="top-right">
+    <button class="btn primary" type="button">Approve<span class="kbd">A</span></button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side"></nav>
+
+  <section class="calm with-round">
+    <div class="calm-stage has-side">
+      <div class="stage-frame">
+        <div class="frame shot k-browser" style="--z:0.69">
+          <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="addr"><span class="addr-text">A busy month · V2</span></span></div>
+          <div class="screenbox"><img src="../assets/inv-rows.png" alt="Ledgerly · Invoices: the two overdue invoices grouped at the top, each with a Remind button"></div>
+          <!-- V2 is clean: the three notes belong to V1. The dashed outline is only "where reply 2 applies", shown while its card is pointed at. -->
+          <svg class="marks-svg" viewBox="0 0 1440 900" aria-hidden="true">
+            <rect class="where" x="276" y="336" width="1128" height="126" rx="8"/>
+          </svg>
+        </div>
+        <div class="under">
+          <p class="calm-intent">Overdue invoices are grouped on top, each with its own Remind.<span class="more">Why · More</span></p>
+          <div class="under-tools">
+            <div class="vers" role="group" aria-label="Versions"><button type="button" title="10:38 · Claude wrote the board">V1</button><button type="button" title="10:52 · from your 3 notes" aria-pressed="true">V2<i class="new-dot" title="New: not looked at yet"></i></button></div>
+            <button class="vmenu replies-toggle" type="button" aria-pressed="true" title="Hide Claude's replies (R)"><svg viewBox="0 0 16 16"><path d="M6.5 4 3 7.5 6.5 11M3 7.5h6a4 4 0 0 1 4 4v.5"/></svg>3 replies</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dock vert" role="toolbar" aria-label="Tools">
+        <span class="dock-grip" title="Invoices · A busy month · drag to move, double-click to dock"></span>
+        <button type="button" title="Pin a note (N)"><svg viewBox="0 0 16 16"><path d="M8 14.5s4.5-4.2 4.5-7.6a4.5 4.5 0 0 0-9 0c0 3.4 4.5 7.6 4.5 7.6z"/><circle cx="8" cy="6.9" r="1.5"/></svg></button>
+        <button type="button" title="Draw: box, ellipse, arrow, pen (D)"><svg viewBox="0 0 16 16"><path d="M2.5 12.5c2-3 3.2-.2 5-2.5s1.3-5 3.5-6.5 3 .5 2.5 1.5"/></svg></button>
+        <span class="dock-sep"></span>
+        <button class="ask" type="button" title="Ask Claude anything about this state (/) · Claude is connected"><svg viewBox="0 0 16 16"><path d="M3 3h10v7.5H8.5L5.5 13v-2.5H3z"/></svg><i class="claude-dot"></i></button>
+      </div>
+    </div>
+
+    <aside class="round" aria-label="Claude's replies to round 1">
+      <div class="round-head">
+        <div>
+          <p class="round-title">Claude replied to your 3 notes</p>
+          <p class="round-sub">10:52 · made V2 · took 1 min 48 s</p>
+        </div>
+        <button class="icon-btn" type="button" title="Close (Esc). Reopen with the 3 replies button under the mock."><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      </div>
+      <div class="round-body">
+        <div class="rcard">
+          <div class="rcard-top"><span class="n">1</span><span class="outcome">Answered</span><span class="grow"></span></div>
+          <p class="rcard-you">This is redundant with the Overdue tab right under it. What is the best design call here and why?</p>
+          <p class="rcard-claude">They say the same thing twice, so keep one. A banner above everything is the first thing people learn to ignore; the action belongs next to the invoice. I removed the banner as part of note 2.</p>
+        </div>
+        <div class="rcard hot">
+          <div class="rcard-top"><span class="n">2</span><span class="outcome">Changed</span><span class="grow"></span><span class="muted small">shown on the mock</span></div>
+          <p class="rcard-you">Put Remind on the overdue rows themselves, next to the invoice.</p>
+          <p class="rcard-claude">Grouped the 2 overdue invoices at the top under “Overdue · 2 · €2,100.50”, each with a Remind button.</p>
+          <div class="rcard-actions"><button class="btn small" type="button">Reply</button><button class="btn small ghost" type="button">See V1</button></div>
+        </div>
+        <div class="rcard">
+          <div class="rcard-top"><span class="n">3</span><span class="outcome">Kept</span><span class="grow"></span></div>
+          <p class="rcard-you">I like the right-aligned amounts. Easy to scan down the column.</p>
+          <p class="rcard-claude">Noted. Amounts are still right-aligned in V2, and I'll keep them that way.</p>
+        </div>
+      </div>
+      <div class="round-foot">Your notes and these replies stay with V1. Open them any time from the V1 chip under the mock.</div>
+    </aside>
+  </section>
+</div>
+
+</body>
+</html>

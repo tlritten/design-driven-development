@@ -1,0 +1,77 @@
+{
+  "general": "",
+  "app": {
+    "note": ""
+  },
+  "screens": {
+    "j5-read": {
+      "note": "",
+      "states": {
+        "replies": {
+          "note": "",
+          "marks": [
+            {
+              "id": "m_pjse13",
+              "n": 1,
+              "shape": "pin",
+              "x": 1404.6,
+              "y": 98.9,
+              "w": 0,
+              "h": 0,
+              "points": [],
+              "text": "There needs to be a way to open this side panel when it's closed.",
+              "target": {
+                "selector": "div.shell > section.calm.with-round > aside.round > div.round-head > button.icon-btn",
+                "text": "",
+                "rect": [
+                  1398,
+                  72,
+                  30,
+                  30
+                ]
+              },
+              "status": "done",
+              "job": "j_kerhfsty1",
+              "createdAt": "2026-12-03T17:53:47.184Z"
+            }
+          ]
+        }
+      }
+    },
+    "j6-approve": {
+      "note": "",
+      "states": {
+        "approve": {
+          "note": "",
+          "marks": [
+            {
+              "id": "m_2j68sm",
+              "n": 1,
+              "shape": "box",
+              "x": 19.9,
+              "y": 14.3,
+              "w": 1412,
+              "h": 49.5,
+              "points": [],
+              "text": "The header is starting to get a litte crowded. THink about what actually needs to be here and what can either go away or be moved elsewhere.",
+              "target": {
+                "selector": "header.top",
+                "text": "Getting paid faster / Invoices · A busy month 1 of 3 V2 3 replies Approved · going to Sorting, a row selected Undo Claud",
+                "rect": [
+                  0,
+                  0,
+                  1440,
+                  56
+                ]
+              },
+              "status": "done",
+              "job": "j_picjt1ivp",
+              "createdAt": "2026-12-03T19:16:20.697Z"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "asks": []
+}

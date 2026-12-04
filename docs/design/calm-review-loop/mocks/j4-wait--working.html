@@ -1,0 +1,72 @@
+<!doctype html>
+<!-- 4 · Claude works · Sent, moving on (10:48).
+     Skeleton: j2-look--clean.html. The round is with Claude: the frame rests (dimmed), the three notes
+     stay drawn but are locked, the tools are off, and the one primary button leads to the next state. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>4 · Claude works · Sent, moving on</title>
+<link rel="stylesheet" href="../theme.css">
+<style>
+  /* Only what this state adds to theme.css. */
+  .marks-svg.locked .mk { pointer-events: none; cursor: default; }
+  .stage-frame > .working-label { bottom: 48px; z-index: 4; }            /* outside .frame so it isn't dimmed with it */
+</style>
+</head>
+<body class="mock">
+
+<header class="top">
+  <div class="top-left">
+    <button class="icon-btn back" type="button" title="Back to the board, Getting paid faster (Esc)"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+    <div class="crumbs"><span class="crumb-rest">Invoices ·</span><span class="project-name">A busy month</span></div>
+    <span class="pager"><button type="button" title="Previous state (←)"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><span>1 of 3</span><button type="button" title="Next state (→)"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button></span>
+  </div>
+  <div class="top-right">
+    <span class="pill" data-state="working"><span class="dot"></span><span class="pill-text">Claude is working</span></span>
+    <button class="btn primary" type="button">Next state<span class="kbd">→</span></button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side"></nav>
+
+  <section class="calm">
+    <div class="calm-stage has-side">
+      <div class="stage-frame">
+        <div class="frame shot k-browser resting" style="--z:0.83">
+          <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="addr"><span class="addr-text">A busy month</span></span></div>
+          <div class="screenbox"><img src="../assets/inv-busy.png" alt="Ledgerly · Invoices: an overdue banner above a table of nine invoices"></div>
+          <!-- the three sent notes: pins only, as always at rest; clicking one opens it read-only -->
+          <svg class="marks-svg locked" viewBox="0 0 1440 900" aria-hidden="true">
+            <g class="mk">
+              <ellipse class="shape area" cx="840" cy="198" rx="592" ry="36"/>
+              <circle class="num" cx="262" cy="172" r="17"/><text class="num-t" x="262" y="173">1</text>
+            </g>
+            <g class="mk">
+              <path class="shape" d="M1196 336 L1100 404"/><path class="shape" d="M1130 402 L1100 404 L1110 376"/>
+              <circle class="num" cx="1206" cy="328" r="17"/><text class="num-t" x="1206" y="329">2</text>
+            </g>
+            <g class="mk">
+              <path class="shape" d="M1310 404 C1318 470 1304 540 1312 610 S1306 720 1311 784"/>
+              <circle class="num" cx="1326" cy="394" r="17"/><text class="num-t" x="1326" y="395">3</text>
+            </g>
+          </svg>
+        </div>
+        <span class="working-label">Claude is working on your 3 notes</span>
+        <div class="under"><p class="calm-intent">You'll get V2 here when it's ready. Nothing to do on this state until then.</p><div class="under-tools"><button class="vmenu replies-toggle" type="button" title="List your notes (R)"><svg class="pin" viewBox="0 0 16 16"><path d="M8 14.5s4.5-4.2 4.5-7.6a4.5 4.5 0 0 0-9 0c0 3.4 4.5 7.6 4.5 7.6z"/></svg>3 notes</button></div></div>
+      </div>
+
+      <div class="dock vert off" role="toolbar" aria-label="Tools">
+        <span class="dock-grip" title="Invoices · A busy month · drag to move, double-click to dock"></span>
+        <button type="button" disabled title="Pin a note (N)"><svg viewBox="0 0 16 16"><path d="M8 14.5s4.5-4.2 4.5-7.6a4.5 4.5 0 0 0-9 0c0 3.4 4.5 7.6 4.5 7.6z"/><circle cx="8" cy="6.9" r="1.5"/></svg></button>
+        <button type="button" disabled title="Draw: box, ellipse, arrow, pen (D)"><svg viewBox="0 0 16 16"><path d="M2.5 12.5c2-3 3.2-.2 5-2.5s1.3-5 3.5-6.5 3 .5 2.5 1.5"/></svg></button>
+        <span class="dock-sep"></span>
+        <button class="ask" type="button" disabled title="Ask Claude anything about this state (/)"><svg viewBox="0 0 16 16"><path d="M3 3h10v7.5H8.5L5.5 13v-2.5H3z"/></svg></button>
+      </div>
+    </div>
+  </section>
+</div>
+
+</body>
+</html>

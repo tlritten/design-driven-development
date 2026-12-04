@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- 2 · Look at one state · Just the mock.
+     MODEL MOCK for the calm workspace (theme.css part 5; CAST.md "THIRD ATTEMPT"). Copy this skeleton.
+     The page is the design-driven-development board's focus view, simplified: a top bar with ONE primary
+     button, the mock (a screenshot of the sample product in a .frame.shot), one line of intent, a dock.
+     Second model, with Claude's replies beside a new version: j5-read--replies.html. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>2 · Look at one state · Just the mock</title>
+<link rel="stylesheet" href="../theme.css">
+<style>
+  /* Only what this state adds to theme.css. */
+</style>
+</head>
+<body class="mock">
+
+<header class="top">
+  <div class="top-left">
+    <button class="icon-btn back" type="button" title="Back to the board, Getting paid faster (Esc)"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+    <div class="crumbs"><span class="crumb-rest">Invoices ·</span><span class="project-name">A busy month</span></div>
+    <span class="pager"><button type="button" title="Previous state (←)"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><span>1 of 3</span><button type="button" title="Next state (→)"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button></span>
+    <!-- once the state has a second version, its menu (.vmenu) sits on the line under the mock, not here -->
+  </div>
+  <div class="top-right">
+    <button class="btn primary" type="button">Approve<span class="kbd">A</span></button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side"></nav>
+
+  <section class="calm">
+    <div class="calm-stage has-side">
+      <div class="stage-frame">
+        <div class="frame shot k-browser" style="--z:0.83">
+          <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="addr"><span class="addr-text">A busy month</span></span></div>
+          <div class="screenbox"><img src="../assets/inv-busy.png" alt="Ledgerly · Invoices: an overdue banner above a table of nine invoices"></div>
+          <!-- notes are drawn here in <svg class="marks-svg" viewBox="0 0 1440 900">, all class="mk" (orange); none yet -->
+        </div>
+        <div class="under"><p class="calm-intent">Overdue invoices get a banner with one action.<span class="more">Why · More</span></p></div>
+      </div>
+
+      <div class="dock vert" role="toolbar" aria-label="Tools">
+        <span class="dock-grip" title="Invoices · A busy month · drag to move, double-click to dock"></span>
+        <button type="button" title="Pin a note (N)"><svg viewBox="0 0 16 16"><path d="M8 14.5s4.5-4.2 4.5-7.6a4.5 4.5 0 0 0-9 0c0 3.4 4.5 7.6 4.5 7.6z"/><circle cx="8" cy="6.9" r="1.5"/></svg></button>
+        <button type="button" title="Draw: box, ellipse, arrow, pen (D)"><svg viewBox="0 0 16 16"><path d="M2.5 12.5c2-3 3.2-.2 5-2.5s1.3-5 3.5-6.5 3 .5 2.5 1.5"/></svg></button>
+        <span class="dock-sep"></span>
+        <button class="ask" type="button" title="Ask Claude anything about this state (/) · Claude is connected"><svg viewBox="0 0 16 16"><path d="M3 3h10v7.5H8.5L5.5 13v-2.5H3z"/></svg><i class="claude-dot"></i></button>
+      </div>
+    </div>
+  </section>
+</div>
+
+</body>
+</html>

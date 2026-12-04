@@ -1,0 +1,115 @@
+<!doctype html>
+<!-- 7 · Wrap up · What was decided. Not a drawer over the board: a calm centred page in its place, sidebar closed.
+     Three decisions in the author's words, each with the round it came from (the second is being edited), and two
+     questions Claude thinks a builder would hit. The one button is Export the spec. Content: ../CAST.md, 11:40. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>7 · Wrap up · What was decided</title>
+<link rel="stylesheet" href="../theme.css">
+<style>
+  /* Board-view additions for the calm board, shared by j1-open--fresh, j6-approve--board-midway,
+     j7-finish--all-approved and j7-finish--decisions. Only what theme.css lacks, on its variables. */
+  body.mock .board { height: 844px; }                      /* one moment of a board that runs off below */
+  .top .next { font-size: 12.5px; color: var(--muted); margin-right: 4px; white-space: nowrap; }
+
+  /* review bar: one line, a thin track in two colours (green done, grey not) */
+  .review { width: 1108px; margin: 0 0 26px; padding: 0 4px; display: flex; align-items: center; gap: 18px; }
+  .rv-text { margin: 0; flex: none; font-size: 14.5px; font-weight: 650; letter-spacing: -0.01em; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+  .rv-text .rest { font-weight: 450; color: var(--muted); letter-spacing: 0; }
+  .rv-text svg { width: 14px; height: 14px; stroke-width: 2.2; }
+  .rv-track { flex: 1; height: 4px; border-radius: 2px; background: var(--line-strong); overflow: hidden; }
+  .rv-track i { display: block; height: 100%; border-radius: 2px; background: var(--done); }
+
+  /* a frame's one status, beside its caption title: a green tick, or a blue dot + "New from Claude" */
+  .state { width: calc(1440px * var(--z)); }
+  .caption-title { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .caption-title svg { width: 13px; height: 13px; stroke-width: 2.2; flex: none; }
+  .caption-title .new { display: inline-flex; align-items: center; gap: 5px; margin-left: 4px; font-size: 12px; font-weight: 550; color: var(--sent); }
+
+  /* sidebar: a plain count per flow and screen; a green tick when all are approved; a blue dot when something is new */
+  .s-states.done, .s-count.done { color: var(--done); display: inline-flex; align-items: center; gap: 3px; }
+  .s-states svg, .s-count svg { width: 11px; height: 11px; stroke-width: 2.2; }
+
+  /* What was decided: a calm centred page in place of the board */
+  .decided { min-height: 844px; padding: 56px 0 40px; background: var(--canvas); }
+  .decided-col { width: 720px; margin: 0 auto; }
+  .decided h1 { margin: 0; font-size: 26px; font-weight: 680; letter-spacing: -0.02em; }
+  .decided .lede { margin: 6px 0 0; font-size: 14.5px; color: var(--muted); }
+  .decided h2 { margin: 34px 0 10px; font-size: 13px; font-weight: 650; display: flex; align-items: baseline; gap: 8px; }
+  .decided h2 .n { color: var(--faint); font-weight: 550; }
+  .decided h2 .by { margin-left: 4px; font-weight: 450; color: var(--muted); }
+  .d-list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+  .d-row { display: flex; align-items: flex-start; gap: 12px; padding: 14px 12px 14px 18px; }
+  .d-row + .d-row { border-top: 1px solid var(--line); }
+  .d-main { flex: 1; min-width: 0; }
+  .d-text { margin: 0; font-size: 15px; line-height: 1.4; }
+  .d-src { margin: 3px 0 0; font-size: 12.5px; color: var(--faint); }
+  .d-field { display: block; width: 100%; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--sent); box-shadow: 0 0 0 3px var(--sent-soft); background: var(--surface); font-size: 15px; outline: none; }
+  .d-hint { margin: 7px 0 0; font-size: 12px; color: var(--faint); }
+  .d-open .new-dot { margin-top: 7px; }
+  .d-actions { display: flex; gap: 6px; margin-top: 9px; }
+  .decided-foot { margin: 22px 4px 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 12.5px; color: var(--muted); }
+  .decided-foot code { font: 500 12px var(--mono); color: var(--text); }
+  .decided-foot a { color: var(--muted); display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
+  .decided-foot a svg { width: 12px; height: 12px; stroke-width: 2; }
+</style>
+</head>
+<body class="mock">
+
+<header class="top">
+  <div class="top-left">
+    <button class="icon-btn" type="button" title="Show or hide flows and screens ([)" aria-expanded="false"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6 3v10"/></svg></button>
+    <div class="crumbs"><span class="project-name">Getting paid faster</span></div>
+  </div>
+  <div class="top-right">
+    <span class="pill" data-state="connected"><span class="dot"></span><span class="pill-text">Claude connected</span></span>
+    <button class="btn primary" type="button">Export the spec</button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side"></nav>
+
+  <main class="decided">
+    <div class="decided-col">
+      <h1>What was decided</h1>
+      <p class="lede">This is what the spec will say. Edit anything.</p>
+
+      <h2>Decided <span class="n">· 3</span></h2>
+      <ul class="d-list">
+        <li class="d-row">
+          <div class="d-main"><p class="d-text">The overdue action lives on the overdue rows. No banner.</p><p class="d-src">Invoices · A busy month · round 1</p></div>
+          <button class="icon-btn" type="button" title="Edit"><svg viewBox="0 0 16 16"><path d="M10.5 3 13 5.5 5.5 13H3v-2.5z"/></svg></button>
+        </li>
+        <li class="d-row editing">
+          <div class="d-main"><input class="d-field" type="text" value="Amounts stay right-aligned, easy to scan down the column." aria-label="Edit this decision"><p class="d-hint">Invoices · A busy month · round 1 &nbsp;·&nbsp; <span class="kbd">Enter</span> saves, <span class="kbd">Esc</span> cancels</p></div>
+        </li>
+        <li class="d-row">
+          <div class="d-main"><p class="d-text">On a phone, Overview keeps one column.</p><p class="d-src">Overview · On a phone · round 1</p></div>
+          <button class="icon-btn" type="button" title="Edit"><svg viewBox="0 0 16 16"><path d="M10.5 3 13 5.5 5.5 13H3v-2.5z"/></svg></button>
+        </li>
+      </ul>
+
+      <h2>Still open <span class="n">· 2</span><span class="by">Questions from Claude that a builder would hit.</span></h2>
+      <ul class="d-list">
+        <li class="d-row d-open">
+          <i class="new-dot"></i>
+          <div class="d-main"><p class="d-text">How should long client names wrap under 900 px?</p><p class="d-src">Invoices · A busy month</p>
+            <div class="d-actions"><button class="btn small" type="button">Decide now</button><button class="btn small ghost" type="button">Leave for the build</button></div></div>
+        </li>
+        <li class="d-row d-open">
+          <i class="new-dot"></i>
+          <div class="d-main"><p class="d-text">Overdue rows sort oldest first. Claude decided this; you never confirmed it.</p><p class="d-src">Invoices · A busy month</p>
+            <div class="d-actions"><button class="btn small" type="button">Decide now</button><button class="btn small ghost" type="button">Leave for the build</button></div></div>
+        </li>
+      </ul>
+
+      <p class="decided-foot"><span>Export writes the spec to <code>docs/design/getting-paid-faster/</code> in Ledgerly's repo.</span><a><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Back to the board</a></p>
+    </div>
+  </main>
+</div>
+
+</body>
+</html>

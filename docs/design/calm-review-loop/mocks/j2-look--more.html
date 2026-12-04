@@ -1,0 +1,91 @@
+<!doctype html>
+<!-- 2 · Look at one state · More about this state.
+     The calm workspace exactly as j2-look--clean.html, with "Why · More" on the line under the mock pressed and
+     ONE popover opening upward from it. It is the home of what plugin 0.5.0 keeps in the focus view's side panel:
+     the full intent, the author's own note on the screen and the state, and Remove. Nothing else changes. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>2 · Look at one state · More about this state</title>
+<link rel="stylesheet" href="../theme.css">
+<style>
+  /* Only what this state adds to theme.css: "Why · More" pressed, and the one popover that opens upward from it. */
+  .more-wrap { position: relative; display: inline-block; margin-left: 6px; }
+  .calm-intent .more-wrap .more { margin: 0; padding: 3px 7px; border-radius: 6px; background: var(--sunken); color: var(--text); }
+  .pop.more-pop { left: 0; right: auto; top: auto; bottom: calc(100% + 10px); width: 420px; padding: 0; z-index: 7; font-size: 13.5px; line-height: 1.45; color: var(--text); text-align: left; }
+  .more-pop section { padding: 14px 16px; }
+  .more-pop section + section { border-top: 1px solid var(--line); }
+  .more-pop h3 { margin: 0 0 6px; font-size: 12.5px; font-weight: 600; }
+  .more-pop p { margin: 0; }
+  .more-pop .quiet { margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+  .more-pop .faint { margin-top: 8px; font-size: 12px; color: var(--faint); }
+  .note-field { display: block; margin-top: 8px; }
+  .note-field > span { display: block; margin-bottom: 3px; font-size: 12px; color: var(--muted); }
+  .note-field > div { height: 30px; line-height: 28px; padding: 0 9px; border: 1px solid var(--line); border-radius: 7px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .note-field > div.ph { color: var(--faint); }
+  .removes { display: flex; gap: 20px; }
+  .removes button { border: 0; padding: 0; background: none; font-size: 13.5px; color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); cursor: pointer; }
+</style>
+</head>
+<body class="mock">
+
+<header class="top">
+  <div class="top-left">
+    <button class="icon-btn back" type="button" title="Back to the board, Getting paid faster (Esc)"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+    <div class="crumbs"><span class="crumb-rest">Invoices ·</span><span class="project-name">A busy month</span></div>
+    <span class="pager"><button type="button" title="Previous state (←)"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><span>1 of 3</span><button type="button" title="Next state (→)"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button></span>
+    <!-- once the state has a second version, its menu (.vmenu) sits on the line under the mock, not here -->
+  </div>
+  <div class="top-right">
+    <button class="btn primary" type="button">Approve<span class="kbd">A</span></button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side"></nav>
+
+  <section class="calm">
+    <div class="calm-stage has-side">
+      <div class="stage-frame">
+        <div class="frame shot k-browser" style="--z:0.83">
+          <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="addr"><span class="addr-text">A busy month</span></span></div>
+          <div class="screenbox"><img src="../assets/inv-busy.png" alt="Ledgerly · Invoices: an overdue banner above a table of nine invoices"></div>
+          <!-- notes are drawn here in <svg class="marks-svg" viewBox="0 0 1440 900">, all class="mk" (orange); none yet -->
+        </div>
+        <div class="under"><div class="calm-intent">Overdue invoices get a banner with one action.<div class="more-wrap"><span class="more" role="button" aria-pressed="true" aria-expanded="true">Why · More</span>
+            <!-- The only new thing on screen. Esc or a click outside closes it. -->
+            <div class="pop more-pop" role="dialog" aria-label="More about this state">
+              <section>
+                <h3>Why it looks like this</h3>
+                <p>Overdue invoices get a banner with one action. It sits above the table, names who is late and how much, and Send reminders chases both at once.</p>
+                <p class="quiet">Invoices · Every invoice in one table, overdue ones first, so the morning check takes ten seconds.</p>
+              </section>
+              <section>
+                <h3>Your note</h3>
+                <label class="note-field"><span>On this screen</span><div role="textbox" aria-label="Your note on this screen">Léa checks this first thing every morning, on a laptop.</div></label>
+                <label class="note-field"><span>On this state</span><div class="ph" role="textbox" aria-label="Your note on this state">Anything Claude should know about this state…</div></label>
+                <p class="faint">Claude reads these with every note you send.</p>
+              </section>
+              <section>
+                <h3>Remove</h3>
+                <div class="removes"><button type="button">Remove this state</button><button type="button">Remove the whole screen</button></div>
+                <p class="quiet">Flags it; nothing is deleted until you send.</p>
+              </section>
+            </div>
+          </div></div></div>
+      </div>
+
+      <div class="dock vert" role="toolbar" aria-label="Tools">
+        <span class="dock-grip" title="Invoices · A busy month · drag to move, double-click to dock"></span>
+        <button type="button" title="Pin a note (N)"><svg viewBox="0 0 16 16"><path d="M8 14.5s4.5-4.2 4.5-7.6a4.5 4.5 0 0 0-9 0c0 3.4 4.5 7.6 4.5 7.6z"/><circle cx="8" cy="6.9" r="1.5"/></svg></button>
+        <button type="button" title="Draw: box, ellipse, arrow, pen (D)"><svg viewBox="0 0 16 16"><path d="M2.5 12.5c2-3 3.2-.2 5-2.5s1.3-5 3.5-6.5 3 .5 2.5 1.5"/></svg></button>
+        <span class="dock-sep"></span>
+        <button class="ask" type="button" title="Ask Claude anything about this state (/) · Claude is connected"><svg viewBox="0 0 16 16"><path d="M3 3h10v7.5H8.5L5.5 13v-2.5H3z"/></svg><i class="claude-dot"></i></button>
+      </div>
+    </div>
+  </section>
+</div>
+
+</body>
+</html>

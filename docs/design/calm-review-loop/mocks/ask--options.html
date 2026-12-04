@@ -1,0 +1,82 @@
+<!doctype html>
+<!-- Ask Claude · Options come back.
+     The answer to "Show me other options for this": a temporary view that replaces the single mock with three
+     frames (A = the design as it is now, /assets/inv-busy.png; B = inv-rows.png; C = inv-kpi.png), one line of
+     trade-off each, one button each. Skeleton from j2-look--clean.html; the bar is theme.css .viewing-bar. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Ask Claude · Options come back</title>
+<link rel="stylesheet" href="../theme.css">
+<style>
+  /* Only what this state adds to theme.css: a temporary row of three options in place of the single mock. */
+  .calm-stage .viewing-bar { max-width: 1344px; min-height: 42px; }   /* same height as when it held buttons, so nothing below moves */
+  .opts { display: grid; grid-template-columns: repeat(3, 432px); gap: 24px; margin-top: 120px; }
+  .opt-head { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; }
+  .opt-letter { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; flex: none; font: 650 12px var(--mono); background: var(--sunken); color: var(--text); }
+  .opt-name { font-size: 14.5px; font-weight: 620; letter-spacing: -0.01em; }
+  .opt-now { font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 6px; background: var(--sunken); color: var(--muted); }
+  .opt-head .grow { flex: 1; }
+  .opt-line { margin: 6px 0 0; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .opt.hover .frame { box-shadow: var(--frame-shadow), 0 0 0 2px var(--primary); }
+  .opts-foot { margin: 44px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body class="mock">
+
+<header class="top">
+  <div class="top-left">
+    <button class="icon-btn back" type="button" title="Back to the board, Getting paid faster"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+    <div class="crumbs"><span class="crumb-rest">Invoices ·</span><span class="project-name">A busy month</span></div>
+    <span class="pager"><button type="button" title="Previous state (←)"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><span>1 of 3</span><button type="button" title="Next state (→)"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button></span>
+    <!-- once the state has a second version, its chips (.vers) sit on the line under the mock, not here -->
+  </div>
+  <div class="top-right">
+    <!-- Approve is hidden while options are open: the choice below is the action. The view's two exits live here; neither is primary. -->
+    <button class="btn ghost" type="button">Ask for more</button>
+    <button class="btn" type="button" title="Back to the mock">Close<span class="kbd">Esc</span></button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side"></nav>
+
+  <section class="calm">
+    <div class="calm-stage">
+      <div class="viewing-bar"><span class="new-dot"></span><span>Claude drew 2 other ways to surface overdue invoices</span></div>
+
+      <!-- A temporary view in place of the single mock. A is the design as it is now; B is hovered. No notes here, so no dock. -->
+      <div class="opts">
+        <div class="opt">
+          <div class="frame shot k-browser" style="--z:0.3">
+            <div class="chrome tiny"><span class="dots"><i></i><i></i><i></i></span><span class="addr"><span class="addr-text">Banner</span></span></div>
+            <div class="screenbox"><img src="../assets/inv-busy.png" alt="Option A: an overdue banner above the tabs"></div>
+          </div>
+          <div class="opt-head"><span class="opt-letter">A</span><span class="opt-name">Banner</span><span class="opt-now">now</span><span class="grow"></span><button class="btn small" type="button">Keep this</button></div>
+          <p class="opt-line">Hard to miss, but it repeats the Overdue tab right under it.</p>
+        </div>
+        <div class="opt hover">
+          <div class="frame shot k-browser" style="--z:0.3">
+            <div class="chrome tiny"><span class="dots"><i></i><i></i><i></i></span><span class="addr"><span class="addr-text">On the rows</span></span></div>
+            <div class="screenbox"><img src="../assets/inv-rows.png" alt="Option B: the two overdue invoices grouped at the top, each with a Remind button"></div>
+          </div>
+          <div class="opt-head"><span class="opt-letter">B</span><span class="opt-name">On the rows</span><span class="grow"></span><button class="btn small primary" type="button">Use this</button></div>
+          <p class="opt-line">The action sits next to the invoice, with a button on every row.</p>
+        </div>
+        <div class="opt">
+          <div class="frame shot k-browser" style="--z:0.3">
+            <div class="chrome tiny"><span class="dots"><i></i><i></i><i></i></span><span class="addr"><span class="addr-text">A number up top</span></span></div>
+            <div class="screenbox"><img src="../assets/inv-kpi.png" alt="Option C: four number cards above the table; the Overdue card carries Remind 2 clients"></div>
+          </div>
+          <div class="opt-head"><span class="opt-letter">C</span><span class="opt-name">A number up top</span><span class="grow"></span><button class="btn small" type="button">Use this</button></div>
+          <p class="opt-line">Overdue is the loudest thing; the table loses two rows to it.</p>
+        </div>
+      </div>
+      <p class="opts-foot">Using one makes it the next version. The others are kept with this round.</p>
+    </div>
+  </section>
+</div>
+
+</body>
+</html>

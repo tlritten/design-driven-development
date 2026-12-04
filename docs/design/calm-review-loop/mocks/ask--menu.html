@@ -1,0 +1,76 @@
+<!doctype html>
+<!-- Ask Claude · The Ask menu.
+     The calm workspace exactly as j2-look--clean.html (V1, no notes), with "Ask Claude…" pressed in the dock and
+     ONE popover rising from it: a field and four suggestions. Nothing else changes; the frame dims a little. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Ask Claude · The Ask menu</title>
+<link rel="stylesheet" href="../theme.css">
+<style>
+  /* Only what this state adds to theme.css: the one popover that opens to the right of the Ask button. */
+  .dimmed { opacity: 0.86; }
+  .pop.ask { left: 68px; right: auto; top: calc(50% + 35px); width: 540px; padding: 8px; z-index: 7; }
+  .ask-field { display: flex; align-items: center; height: 40px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--sent); box-shadow: 0 0 0 3px var(--sent-soft); font-size: 14px; color: var(--faint); }
+  .ask-field .caret { width: 1.5px; height: 18px; margin-right: 3px; background: var(--text); }
+  .ask-list { list-style: none; margin: 8px 0 0; padding: 0; }
+  .ask-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; height: 34px; line-height: 34px; padding: 0 12px; border-radius: 8px; font-size: 13.5px; white-space: nowrap; }
+  .ask-list li.on { background: var(--sunken); }
+  .ask-list .back { font-size: 12px; color: var(--faint); }
+  .pop.ask .ask-foot { margin: 6px 0 0; padding: 9px 12px 4px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+</style>
+</head>
+<body class="mock">
+
+<header class="top">
+  <div class="top-left">
+    <button class="icon-btn back" type="button" title="Back to the board, Getting paid faster (Esc)"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+    <div class="crumbs"><span class="crumb-rest">Invoices ·</span><span class="project-name">A busy month</span></div>
+    <span class="pager"><button type="button" title="Previous state (←)"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><span>1 of 3</span><button type="button" title="Next state (→)"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button></span>
+    <!-- once the state has a second version, its menu (.vmenu) sits on the line under the mock, not here -->
+  </div>
+  <div class="top-right">
+    <button class="btn primary" type="button">Approve<span class="kbd">A</span></button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side"></nav>
+
+  <section class="calm">
+    <div class="calm-stage has-side">
+      <div class="stage-frame">
+        <div class="frame shot k-browser dimmed" style="--z:0.83">
+          <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="addr"><span class="addr-text">A busy month</span></span></div>
+          <div class="screenbox"><img src="../assets/inv-busy.png" alt="Ledgerly · Invoices: an overdue banner above a table of nine invoices"></div>
+          <!-- notes are drawn here in <svg class="marks-svg" viewBox="0 0 1440 900">, all class="mk" (orange); none yet -->
+        </div>
+        <div class="under"><p class="calm-intent">Overdue invoices get a banner with one action.<span class="more">Why · More</span></p></div>
+      </div>
+
+      <!-- The only new thing on screen. Typing anything works; the four lines teach what is possible. ↑ ↓ move the highlight, Enter asks. -->
+      <div class="pop ask" role="dialog" aria-label="Ask Claude about this state">
+        <div class="ask-field" role="textbox" aria-label="Ask anything about this state"><i class="caret"></i>Ask anything about this state…</div>
+        <ul class="ask-list" role="listbox" aria-label="Suggestions">
+          <li class="on" role="option" aria-selected="true"><span>Show me other options for this</span><span class="back">2 more mocks to choose from</span></li>
+          <li role="option"><span>How does it look at 768 wide?</span><span class="back">the same mock, reflowed</span></li>
+          <li role="option"><span>Can we build this with Ledgerly’s design system?</span><span class="back">what @ledgerly/ui covers</span></li>
+          <li role="option"><span>Why did you design it this way?</span><span class="back">an answer, no changes</span></li>
+        </ul>
+        <p class="ask-foot">Or just leave a note on the mock.</p>
+      </div>
+
+      <div class="dock vert" role="toolbar" aria-label="Tools">
+        <span class="dock-grip" title="Invoices · A busy month · drag to move, double-click to dock"></span>
+        <button type="button" title="Pin a note (N)"><svg viewBox="0 0 16 16"><path d="M8 14.5s4.5-4.2 4.5-7.6a4.5 4.5 0 0 0-9 0c0 3.4 4.5 7.6 4.5 7.6z"/><circle cx="8" cy="6.9" r="1.5"/></svg></button>
+        <button type="button" title="Draw: box, ellipse, arrow, pen (D)"><svg viewBox="0 0 16 16"><path d="M2.5 12.5c2-3 3.2-.2 5-2.5s1.3-5 3.5-6.5 3 .5 2.5 1.5"/></svg></button>
+        <span class="dock-sep"></span>
+        <button class="ask" type="button" aria-pressed="true" aria-expanded="true" title="Ask Claude anything about this state (/) · Claude is connected"><svg viewBox="0 0 16 16"><path d="M3 3h10v7.5H8.5L5.5 13v-2.5H3z"/></svg><i class="claude-dot"></i></button>
+      </div>
+    </div>
+  </section>
+</div>
+
+</body>
+</html>

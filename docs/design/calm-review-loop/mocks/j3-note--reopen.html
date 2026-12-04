@@ -1,0 +1,103 @@
+<!doctype html>
+<!-- 3 · Leave notes · Opening a note again.
+     Skeleton: j3-note--ready.html with note 2 clicked instead of pointed at. No hover bubble; note 2 is
+     drawn selected (heavier, ringed) and its popover is open to the left of its number, above the arrow,
+     so it covers neither the arrow's head nor the Overdue badge. The popover is the writing one plus a
+     small header (number, 2 of 3 with previous / next, close), Figma-comment style.
+     Top bar: Send 3 notes stays the one primary, so Done in the popover is an outline button. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>3 · Leave notes · Opening a note again</title>
+<link rel="stylesheet" href="../theme.css">
+<style>
+  /* Only what this state adds to theme.css. */
+  .mk .sel { fill: none; stroke: currentColor; stroke-width: 2; opacity: 0.35; vector-effect: non-scaling-stroke; }
+  /* anchored by its bottom edge (top = the line it must stay above), tail low on the right, pointing at the number */
+  .mpop.note { width: 444px; transform: translateY(-100%); }
+  .mpop.note::before { top: auto; bottom: 8px; }
+  .mpop.note .mpop-head { padding: 3px 6px 3px 10px; }
+  .mpop.note .pager { margin-left: 2px; padding: 0; background: transparent; }
+  .mpop.note .icon-btn svg { width: 14px; height: 14px; }
+  .mpop.note .mpop-body { padding: 5px 10px; }
+  .mpop.note .field { padding: 7px 9px; border: 1px solid var(--mark); border-radius: 8px; box-shadow: 0 0 0 3px var(--mark-soft); background: var(--surface); line-height: 1.45; }
+  .mpop.note .caret { display: inline-block; width: 1.5px; height: 1.15em; margin-left: 1px; vertical-align: text-bottom; background: var(--text); }
+  .mpop.note .mpop-foot { border-top: 0; padding: 0 10px 8px; }
+  .mpop.note .del { color: var(--muted); }
+</style>
+</head>
+<body class="mock">
+
+<header class="top">
+  <div class="top-left">
+    <button class="icon-btn back" type="button" title="Back to the board, Getting paid faster (Esc)"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+    <div class="crumbs"><span class="crumb-rest">Invoices ·</span><span class="project-name">A busy month</span></div>
+    <span class="pager"><button type="button" title="Previous state (←)"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><span>1 of 3</span><button type="button" title="Next state (→)"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button></span>
+  </div>
+  <div class="top-right">
+    <button class="btn primary" type="button">Send 3 notes<span class="kbd">⌘⏎</span></button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side"></nav>
+
+  <section class="calm">
+    <div class="calm-stage has-side">
+      <div class="stage-frame">
+        <div class="frame shot k-browser" style="--z:0.83">
+          <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="addr"><span class="addr-text">A busy month</span></span></div>
+          <div class="screenbox"><img src="../assets/inv-busy.png" alt="Ledgerly · Invoices: an overdue banner above a table of nine invoices"></div>
+          <svg class="marks-svg" viewBox="0 0 1440 900" aria-hidden="true">
+            <!-- note 1 · ellipse around the overdue banner -->
+            <g class="mk">
+              <ellipse class="shape area" cx="840" cy="198" rx="592" ry="36"/>
+              <circle class="num" cx="262" cy="172" r="17"/><text class="num-t" x="262" y="173">1</text>
+            </g>
+            <!-- note 2 · arrow to the first Overdue badge (clicked: selected) -->
+            <g class="mk open hot">
+              <path class="shape" d="M1196 336 L1100 404"/><path class="shape" d="M1130 402 L1100 404 L1110 376"/>
+              <circle class="sel" cx="1206" cy="328" r="24"/><circle class="num" cx="1206" cy="328" r="17"/><text class="num-t" x="1206" y="329">2</text>
+            </g>
+            <!-- note 3 · pen stroke down the amounts -->
+            <g class="mk">
+              <path class="shape" d="M1310 404 C1318 470 1304 540 1312 610 S1306 720 1311 784"/>
+              <circle class="num" cx="1326" cy="394" r="17"/><text class="num-t" x="1326" y="395">3</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- note 2's popover: left of its number and above its arrow; it lies over the empty right ends of the tab and filter rows and stops under the banner's text -->
+        <div class="mpop note tail-r" style="left:521px; top:318px">
+          <div class="mpop-head">
+            <span class="n">2</span>
+            <span class="pager"><button type="button" title="Previous note (‹)"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><span>2 of 3</span><button type="button" title="Next note (›)"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button></span>
+            <span class="grow"></span>
+            <button class="icon-btn small" type="button" title="Close (Esc)"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+          </div>
+          <div class="mpop-body">
+            <div class="field" role="textbox" aria-label="Note 2">Put Remind on the overdue rows themselves, next to the invoice.<i class="caret"></i></div>
+          </div>
+          <div class="mpop-foot">
+            <button class="btn small ghost del" type="button">Delete</button>
+            <span class="spacer"></span>
+            <button class="btn small" type="button">Done<span class="kbd">⏎</span></button>
+          </div>
+        </div>
+        <div class="under"><p class="calm-intent">Overdue invoices get a banner with one action.<span class="more">Why · More</span></p><div class="under-tools"><button class="vmenu replies-toggle" type="button" title="List your notes (R)"><svg class="pin" viewBox="0 0 16 16"><path d="M8 14.5s4.5-4.2 4.5-7.6a4.5 4.5 0 0 0-9 0c0 3.4 4.5 7.6 4.5 7.6z"/></svg>3 notes</button></div></div>
+      </div>
+
+      <div class="dock vert" role="toolbar" aria-label="Tools">
+        <span class="dock-grip" title="Invoices · A busy month · drag to move, double-click to dock"></span>
+        <button type="button" title="Pin a note (N)"><svg viewBox="0 0 16 16"><path d="M8 14.5s4.5-4.2 4.5-7.6a4.5 4.5 0 0 0-9 0c0 3.4 4.5 7.6 4.5 7.6z"/><circle cx="8" cy="6.9" r="1.5"/></svg></button>
+        <button type="button" title="Draw: box, ellipse, arrow, pen (D)"><svg viewBox="0 0 16 16"><path d="M2.5 12.5c2-3 3.2-.2 5-2.5s1.3-5 3.5-6.5 3 .5 2.5 1.5"/></svg></button>
+        <span class="dock-sep"></span>
+        <button class="ask" type="button" title="Ask Claude anything about this state (/) · Claude is connected"><svg viewBox="0 0 16 16"><path d="M3 3h10v7.5H8.5L5.5 13v-2.5H3z"/></svg><i class="claude-dot"></i></button>
+      </div>
+    </div>
+  </section>
+</div>
+
+</body>
+</html>
