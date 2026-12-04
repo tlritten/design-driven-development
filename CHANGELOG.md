@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased: a calm review loop
+
+- The focus view is a review workspace: one state, one primary button (Send, Next state, Approve), a small toolbar (pin, draw, ask).
+- Notes rest as numbered pins. A click opens the note beside its pin; the side panel lists them.
+- Claude answers every mark (`job.mjs done --replies`): Answered, Changed, Kept or Didn't change. The author can reply back, or accept a "Didn't change".
+- A job that changes a mock makes a new version. Older versions open read-only from the chips under the mock.
+- States can be approved; the board shows how far the review is.
+- Not yet: comparing two versions, a wrap-up of decisions, versions in the export. See `docs/design/calm-review-loop/spec.md`.
+
 ## 0.5.0 (2026-11-15): components, a vertical board, removal flags
 
 - **A component library.** Mocks are composed from shared components, `components/<name>.html` in the project, included with `<ddd-component name="…" …>`. The server (and export) put them in place before the page loads; attributes adapt each use (`{{attr}}`, `{{attr|default}}`, `{{attr=value:text}}`, `{{children}}`), components nest, and a missing one shows as a red box. The skill writes the library before the screens, with a **Component library** flow on the board to see and mark each component. A mark on a component is tagged with it; its job's pack says to fix the component, not the mock, and the job holds every screen that uses it. Packs list the library and who uses what; `board.mjs <project> components` prints it; a component change reloads the frames that show it. `ddd.mjs init` creates `components/`.
